@@ -34,7 +34,7 @@ export function SubscriptionSection({ isPro, onManage, onCancel, onVerify }: Sub
       style={{ marginHorizontal: Spacing.base, marginBottom: Spacing.base }}
     >
       <LinearGradient
-        colors={isPro ? ['rgba(245,158,11,0.08)', 'transparent'] : ['rgba(124,92,252,0.08)', 'transparent']}
+        colors={isPro ? ['rgba(245,158,11,0.08)', 'transparent'] : [colors.primary + '14', 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ padding: Spacing.base, paddingBottom: Spacing.md }}
@@ -42,7 +42,7 @@ export function SubscriptionSection({ isPro, onManage, onCancel, onVerify }: Sub
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
           <LinearGradient
-            colors={isPro ? ['#F59E0B', '#D97706'] : ['#7C5CFC', '#4338CA']}
+            colors={isPro ? ['#F59E0B', '#D97706'] : [colors.primary, colors.primaryDark || colors.primary]}
             style={{ width: 44, height: 44, borderRadius: 14, justifyContent: 'center', alignItems: 'center' }}
           >
             {isPro ? <Crown size={22} color="#fff" /> : <Sparkles size={22} color="#fff" />}
@@ -61,7 +61,7 @@ export function SubscriptionSection({ isPro, onManage, onCancel, onVerify }: Sub
         <View style={{ gap: 8, marginBottom: 16 }}>
           {PRO_FEATURES.map((feature, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: isPro ? '#F59E0B' : '#7C5CFC', justifyContent: 'center', alignItems: 'center' }}>
+              <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: isPro ? '#F59E0B' : colors.primary, justifyContent: 'center', alignItems: 'center' }}>
                 <Check size={12} color="#fff" strokeWidth={3} />
               </View>
               <Text style={{ fontSize: 13, color: colors.textPrimary, fontWeight: '500' }}>{feature}</Text>
@@ -100,7 +100,7 @@ export function SubscriptionSection({ isPro, onManage, onCancel, onVerify }: Sub
                 style={{ flex: 1, borderRadius: Radius.lg, overflow: 'hidden' }}
                 onPress={onManage}
               >
-                <LinearGradient colors={['#7C5CFC', '#4338CA']} style={{ paddingVertical: 12, alignItems: 'center' }}>
+                <LinearGradient colors={[colors.primary, colors.primaryDark || colors.primary]} style={{ paddingVertical: 12, alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Sparkles size={16} color="#fff" />
                     <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{t('subscription.upgrade', 'Mejorar')}</Text>

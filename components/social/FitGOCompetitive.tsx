@@ -712,6 +712,13 @@ export default function FitGOCompetitive({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id]);
 
+  useEffect(() => {
+    if (squad?.id && profile?.id) {
+      const unsub = subscribeToSquadRealtime(squad.id, profile.id);
+      return () => unsub();
+    }
+  }, [squad?.id, profile?.id, subscribeToSquadRealtime]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     if (profile?.id) await fetchMySquad(profile.id);

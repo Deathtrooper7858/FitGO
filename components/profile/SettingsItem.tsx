@@ -67,7 +67,7 @@ export function SettingsItem({
         styles.row,
         {
           borderBottomColor: colors.border + '18',
-          paddingLeft: indent ? Spacing.xl + 18 : Spacing.base,
+          paddingLeft: indent ? Spacing.lg + 4 : Spacing.base,
           backgroundColor: indent ? colors.surfaceAlt + '12' : 'transparent',
         },
       ]}
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: -0.2,
-    flexShrink: 1,
+    flexShrink: 0,
   },
   subtitle: {
     fontSize: 11,

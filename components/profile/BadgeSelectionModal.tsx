@@ -159,14 +159,23 @@ export function BadgeSelectionModal({
                 const isSelected = selectedBadge === badgeId;
                 const primaryColor = badge.colors?.[0] || colors.primary;
 
+                // Category pill calculation
+                const isRoleBadge = ['owner', 'admin', 'super_admin', 'verified', 'early_adopter'].includes(badgeId);
+                const isProBadge = badgeId === 'pro';
+                const tagLabel = isRoleBadge
+                  ? t('profile.badgeTagOfficial', 'OFICIAL')
+                  : isProBadge
+                  ? 'PRO'
+                  : t('profile.badgeTagAchievement', 'LOGRO');
+
                 return (
                   <TouchableOpacity
                     key={badgeId}
                     style={[
                       styles.badgeItem,
                       {
-                        backgroundColor: colors.surfaceAlt,
-                        borderColor: isSelected ? primaryColor : colors.border + '60',
+                        backgroundColor: isSelected ? primaryColor + '15' : colors.surfaceAlt + '90',
+                        borderColor: isSelected ? primaryColor : colors.border + '50',
                         borderWidth: isSelected ? 2 : 1,
                       },
                     ]}
@@ -195,13 +204,26 @@ export function BadgeSelectionModal({
                         >
                           {badge.label}
                         </Text>
+                        <View
+                          style={[
+                            styles.tagPill,
+                            {
+                              backgroundColor: primaryColor + '20',
+                              borderColor: primaryColor + '40',
+                            },
+                          ]}
+                        >
+                          <Text style={[styles.tagText, { color: primaryColor }]}>
+                            {tagLabel}
+                          </Text>
+                        </View>
                       </View>
                       <Text
                         style={[
                           styles.badgeDescription,
                           { color: colors.textSecondary },
                         ]}
-                        numberOfLines={2}
+                        numberOfLines={3}
                       >
                         {badge.description}
                       </Text>
@@ -212,7 +234,7 @@ export function BadgeSelectionModal({
                         colors={(badge.colors as [string, string, ...string[]]) || [primaryColor, primaryColor]}
                         style={styles.selectCheck}
                       >
-                        <Check size={13} color="#FFF" strokeWidth={3.5} />
+                        <Check size={14} color="#FFF" strokeWidth={3.5} />
                       </LinearGradient>
                     ) : (
                       <View
@@ -388,6 +410,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexWrap: 'wrap',
+  },
+  tagPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  tagText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 0.5,
   },
   badgeLabel: {
     fontSize: 15,

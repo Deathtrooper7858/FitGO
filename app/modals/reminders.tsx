@@ -665,7 +665,7 @@ export default function RemindersModal() {
                       <Text style={s.accordionTitleText}>
                         {t(group.labelKey, group.defaultLabel)}
                       </Text>
-                      <Text style={s.accordionSubText} numberOfLines={1}>
+                      <Text style={s.accordionSubText} numberOfLines={2}>
                         {t(group.descKey, group.defaultDesc)}
                       </Text>
                     </View>

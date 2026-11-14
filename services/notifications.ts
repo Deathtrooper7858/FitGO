@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import { Reminder } from '../store/types';
 import i18n from '../i18n';
 import { EXPO_PUSH_URL } from '../constants/urls';
+import { supabase } from './supabase';
 
 // We use lazy loading for expo-notifications to avoid the "remote notifications removed" error
 // that crashes Expo Go on Android even when only using local notifications.
@@ -280,14 +281,23 @@ export async function testReminderNotification(reminder: Reminder) {
   }
 
   try {
+    if (Platform.OS === 'android') {
+      await ensureChannels(notif);
+    }
     const channelId = getReminderChannelId(reminder.type);
+    let targetRoute = '/(tabs)/tracker';
+    if (reminder.type === 'workout') targetRoute = '/(tabs)/planner';
+    else if (reminder.type === 'social') targetRoute = '/(tabs)/social';
+
     await notif.scheduleNotificationAsync({
       content: {
         title: `🔔 ${reminder.title}`,
+        subtitle: 'FitGO Recordatorio',
         body: reminder.body,
         sound: true,
         channelId,
         color: '#7C5CFC',
+        data: { route: targetRoute, reminderId: reminder.id, type: reminder.type },
       },
       trigger: null,
     });
@@ -304,13 +314,18 @@ export async function sendTestNotification() {
   }
   
   try {
+    if (Platform.OS === 'android') {
+      await ensureChannels(notif);
+    }
     await notif.scheduleNotificationAsync({
       content: {
-        title: '🔔 FitGO Notificaciones',
-        body: '¡Las notificaciones están funcionando perfectamente!',
+        title: 'FitGO ✨',
+        subtitle: 'Notificaciones Activas',
+        body: '¡El sistema de notificaciones está funcionando perfectamente con tu logo corporativo!',
         sound: true,
         channelId: CHANNELS.default.id,
         color: '#7C5CFC',
+        data: { route: '/(tabs)/tracker', type: 'system_test' },
       },
       trigger: null,
     });
@@ -422,21 +437,40 @@ export async function triggerInstantNotification(
 ) {
   const notif = getNotifications();
   if (notif._isMock) return;
-  const channel = CHANNELS[channelKey];
+  const channel = CHANNELS[channelKey] || CHANNELS.default;
   try {
+    if (Platform.OS === 'android') {
+      await ensureChannels(notif);
+    }
     await notif.scheduleNotificationAsync({
       content: {
         title,
+        subtitle: 'FitGO',
         body,
         sound: true,
         channelId: channel.id,
-        color: channel.lightColor,
+        color: channel.lightColor || '#7C5CFC',
         data,
       },
       trigger: null,
     });
   } catch (e) {
     console.error('[Notifications] Instant notification error:', e);
+  }
+}
+
+export async function syncPushTokenToSupabase(token: string) {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user?.id) {
+      await supabase
+        .from('users')
+        .update({ expo_push_token: token })
+        .eq('id', session.user.id);
+      console.log('[Notifications] expo_push_token synced to Supabase for user:', session.user.id);
+    }
+  } catch (err) {
+    console.warn('[Notifications] Error syncing push token to Supabase:', err);
   }
 }
 
@@ -470,6 +504,9 @@ export async function registerForPushNotificationsAsync(): Promise<string | unde
       token = (await notif.getExpoPushTokenAsync({
         projectId,
       })).data;
+      if (token) {
+        await syncPushTokenToSupabase(token);
+      }
     } catch (e: any) {
       // Firebase / FCM not configured in development builds — non-fatal
       const msg = e?.message || String(e);
@@ -485,6 +522,39 @@ export async function registerForPushNotificationsAsync(): Promise<string | unde
   }
 
   return token;
+}
+
+export function setupNotificationListeners(onNavigate: (route: string) => void): () => void {
+  const notif = getNotifications();
+  if (notif._isMock || typeof notif.addNotificationResponseReceivedListener !== 'function') {
+    return () => {};
+  }
+
+  try {
+    const responseSub = notif.addNotificationResponseReceivedListener((response: any) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data?.route) {
+        onNavigate(data.route);
+      } else if (data?.type === 'meal' || data?.type === 'water') {
+        onNavigate('/(tabs)/tracker');
+      } else if (data?.type === 'workout') {
+        onNavigate('/(tabs)/planner');
+      } else if (data?.type === 'social') {
+        onNavigate('/(tabs)/social');
+      } else if (data?.type === 'coach') {
+        onNavigate('/(tabs)/coach');
+      }
+    });
+
+    return () => {
+      try {
+        responseSub?.remove?.();
+      } catch {}
+    };
+  } catch (e) {
+    console.warn('[Notifications] setupNotificationListeners error:', e);
+    return () => {};
+  }
 }
 
 export async function sendRemotePushNotification(expoPushToken: string, title: string, body: string, data: any = {}) {

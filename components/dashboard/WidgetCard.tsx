@@ -297,7 +297,7 @@ export const w = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#7C5CFC',
+    borderColor: '#F59E0B',
   },
   lockIcon: {
     fontSize: 10,

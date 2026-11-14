@@ -114,22 +114,36 @@ export interface SyncDailyHealthPayload {
   suggestedWaterMl?: number;
 }
 
+export const ANTI_CHEAT_LIMITS = {
+  MAX_DAILY_STEPS: 65000,
+  MAX_DAILY_WATER_ML: 10000,
+  MAX_DAILY_SLEEP_HOURS: 20,
+  MAX_DAILY_ACTIVE_CALORIES: 4000,
+} as const;
+
 /**
  * Synchronizes daily health metrics to Supabase (daily_metrics table).
- * Enqueues into syncStore if offline or when request fails.
+ * Applies anti-cheating sanity bounds before persisting or queuing.
  */
 export async function syncHealthMetricsToCloud(payload: SyncDailyHealthPayload): Promise<boolean> {
   const date = payload.date || getLocalDateString(new Date());
+
+  // Anti-cheat verification & clamping
+  const sanitizedSteps = Math.min(ANTI_CHEAT_LIMITS.MAX_DAILY_STEPS, Math.max(0, payload.steps || 0));
+  const sanitizedWater = Math.min(ANTI_CHEAT_LIMITS.MAX_DAILY_WATER_ML, Math.max(0, payload.waterMl ?? 0));
+  const sanitizedSleep = Math.min(ANTI_CHEAT_LIMITS.MAX_DAILY_SLEEP_HOURS, Math.max(0, payload.sleepHours ?? 0));
+  const sanitizedCalories = Math.min(ANTI_CHEAT_LIMITS.MAX_DAILY_ACTIVE_CALORIES, Math.max(0, payload.activeCalories ?? 0));
+
   const body = {
     user_id: payload.userId,
     date,
-    steps: Math.max(0, payload.steps || 0),
-    water_ml: Math.max(0, payload.waterMl ?? 0),
-    sleep_hours: payload.sleepHours ?? 0,
+    steps: sanitizedSteps,
+    water_ml: sanitizedWater,
+    sleep_hours: sanitizedSleep,
     neat_level: payload.neatLevel ?? null,
     exercise_level: payload.exerciseLevel ?? null,
-    active_calories: Math.max(0, payload.activeCalories ?? 0),
-    suggested_water_ml: Math.max(1500, payload.suggestedWaterMl ?? 2500),
+    active_calories: sanitizedCalories,
+    suggested_water_ml: Math.min(8000, Math.max(1500, payload.suggestedWaterMl ?? 2500)),
   };
 
   try {

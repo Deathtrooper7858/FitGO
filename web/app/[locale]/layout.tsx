@@ -17,7 +17,7 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://fitgo.app";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.fitgo.lat";
 
 const jsonLdSchema = {
   "@context": "https://schema.org",

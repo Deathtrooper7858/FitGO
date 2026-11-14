@@ -319,7 +319,14 @@ export default function TrackerScreen() {
   const handleFoodLongPress = (log: any) => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setSelectedLogIds(prev => { const n = new Set(prev); n.add(log.id); return n; }); };
   const handleToggleSelect = (id: string) => setSelectedLogIds(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const handleDeleteSelected = (ids: string[]) => {
-    showAlert('confirm', t('tracker.removeEntry', 'Eliminar'), ids.length === 1 ? t('tracker.removeConfirm') || '' : `¿Eliminar ${ids.length} alimentos?`,
+    const allLogs = Object.values(grouped).flat();
+    const singleLog = ids.length === 1 ? allLogs.find(l => l.id === ids[0]) : null;
+    const foodName = singleLog?.foodItem?.name || t('tracker.thisFood', 'este alimento');
+    const confirmMessage = ids.length === 1
+      ? t('tracker.removeConfirm', { name: foodName })
+      : t('tracker.removeMultipleConfirm', { count: ids.length, defaultValue: `¿Eliminar ${ids.length} alimentos del registro de hoy?` });
+
+    showAlert('confirm', t('tracker.removeEntry', 'Eliminar entrada'), confirmMessage,
       async () => { await Promise.all(ids.map(id => removeLog(id))); setSelectedLogIds(new Set()); }, () => {},
       t('common.remove', 'Eliminar'), t('common.cancel', 'Cancelar'));
   };

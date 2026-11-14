@@ -58,7 +58,7 @@ export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods
       <Animated.View style={[gcm.overlay, { opacity: opacityAnim }]}>
         <Animated.View style={[gcm.card, { backgroundColor: colors.surface, transform: [{ scale: scaleAnim }] }]}>
           <LinearGradient
-            colors={isPremiumCustom && premiumColor ? [premiumColor + '33', premiumColor + '11'] : ['#7C5CFC22', '#4338CA11']}
+            colors={isPremiumCustom && premiumColor ? [premiumColor + '33', premiumColor + '11'] : [colors.primary + '22', (colors.primaryDark || colors.primary) + '11']}
             style={gcm.iconHeader}
           >
             <View style={[gcm.iconCircle, { backgroundColor: isPremiumCustom && premiumColor ? premiumColor + '33' : colors.primary + '22' }]}>
@@ -171,9 +171,9 @@ export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods
             </>
           )}
 
-          <TouchableOpacity style={[gcm.btnPrimary]} activeOpacity={0.85} onPress={() => onConfirm({ intensityMode, focusSymmetry })}>
+          <TouchableOpacity style={[gcm.btnPrimary, { shadowColor: isPremiumCustom && premiumColor ? premiumColor : colors.primary }]} activeOpacity={0.85} onPress={() => onConfirm({ intensityMode, focusSymmetry })}>
             <LinearGradient
-              colors={isPremiumCustom && premiumColor ? [premiumColor, premiumColor + 'CC'] : ['#7C5CFC', '#4338CA']}
+              colors={isPremiumCustom && premiumColor ? [premiumColor, premiumColor + 'CC'] : [colors.primary, colors.primaryDark || '#4338CA']}
               style={gcm.btnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             >
               <Sparkles size={16} color="#fff" />

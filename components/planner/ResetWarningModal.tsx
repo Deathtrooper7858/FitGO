@@ -28,7 +28,7 @@ export default function ResetWarningModal({ visible, onDismiss }: ResetWarningMo
           <Text style={{ fontSize: 15, textAlign: 'center', lineHeight: 23, marginBottom: 20, fontWeight: '500', color: colors.textSecondary }}>
             {t('planner.resetWarningDesc', 'Esta noche a las 23:59 (domingo) tu plan semanal se reiniciará automáticamente. La próxima semana deberás generar un nuevo plan personalizado.')}
           </Text>
-          <TouchableOpacity style={[rw.btnPrimary]} activeOpacity={0.85} onPress={onDismiss}>
+          <TouchableOpacity style={[rw.btnPrimary, { shadowColor: colors.warning }]} activeOpacity={0.85} onPress={onDismiss}>
             <LinearGradient colors={['#F59E0B', '#D97706']} style={rw.btnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
               <Text style={rw.btnPrimaryText}>{t('common.understood', 'Entendido')}</Text>
             </LinearGradient>

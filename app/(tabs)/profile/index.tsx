@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   View, ScrollView, Alert, Linking,
   LayoutAnimation, useWindowDimensions, Share,
-  Text, TouchableOpacity
+  Text, TouchableOpacity, Platform
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
@@ -21,7 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   useAuthStore, useBodyStore, useSettingsStore, useNutritionStore,
   useCoachStore, useRecipesStore, useProgressStore, useSocialStore,
-  usePlannerStore, usePurchaseStore, useWorkoutHistoryStore, isPrivilegedRole, isProOrPrivilegedRole,
+  usePlannerStore, usePurchaseStore, useWorkoutHistoryStore, isPrivilegedRole,
 } from '../../../store';
 import { supabase } from '../../../services/supabase';
 import { calculateTDEE, calculateMacros } from '../../../services/foodDatabase';
@@ -232,6 +232,51 @@ export default function ProfileScreen() {
     temp: makeUnitHandler(t('profile.tempUnit', 'Unidad de temperatura'), [{ value: 'c', label: 'Celsius (°C)' }, { value: 'f', label: 'Fahrenheit (°F)' }], tempUnit, setTempUnit),
   };
 
+  const fetchHistoricalFoodLogs = async () => {
+    let logs = useNutritionStore.getState().todayLogs;
+    if (profile?.id) {
+      try {
+        const { data: dbLogs } = await supabase
+          .from('food_logs')
+          .select('*')
+          .eq('user_id', profile.id)
+          .order('logged_at', { ascending: false });
+        if (dbLogs && dbLogs.length > 0) {
+          logs = dbLogs.map((d: any) => ({
+            id: d.id,
+            foodItem: {
+              id: d.food_id ?? d.id,
+              name: d.food_name,
+              calories: d.calories,
+              protein: d.protein,
+              carbs: d.carbs,
+              fat: d.fat,
+              source: 'custom' as const,
+            },
+            grams: d.grams,
+            meal: d.meal,
+            loggedAt: d.logged_at,
+            calories: d.calories,
+            protein: d.protein,
+            carbs: d.carbs,
+            fat: d.fat,
+            fiber: d.fiber,
+            sugar: d.sugar,
+            sodium: d.sodium,
+            iron: d.iron,
+            calcium: d.calcium,
+            saturatedFat: d.saturated_fat,
+            transFat: d.trans_fat,
+            cholesterol: d.cholesterol,
+          }));
+        }
+      } catch (e) {
+        console.warn('[Profile] Error fetching historical food logs for report:', e);
+      }
+    }
+    return logs;
+  };
+
   const handleExportData = () => {
     if (!profile) return;
     try {
@@ -278,13 +323,13 @@ export default function ProfileScreen() {
           onPress: async () => {
             setToastMsg({ text: t('profile.exporting', 'Exportando datos...'), type: 'success' });
             try {
-              const logs = useNutritionStore.getState().todayLogs;
+              const logs = await fetchHistoricalFoodLogs();
               const water = useNutritionStore.getState().dailyWater;
               const steps = useNutritionStore.getState().dailySteps;
               const todayStr = getLocalDateString();
               await exportReportPDF({
                 profile,
-                startDate: 'Últimos 30 días',
+                startDate: 'Histórico',
                 endDate: todayStr,
                 logs,
                 dailyWater: water,
@@ -309,7 +354,7 @@ export default function ProfileScreen() {
           onPress: async () => {
             setToastMsg({ text: t('profile.exporting', 'Exportando datos...'), type: 'success' });
             try {
-              const logs = useNutritionStore.getState().todayLogs;
+              const logs = await fetchHistoricalFoodLogs();
               const water = useNutritionStore.getState().dailyWater;
               const steps = useNutritionStore.getState().dailySteps;
               const todayStr = getLocalDateString();
@@ -459,13 +504,20 @@ export default function ProfileScreen() {
     showAlert(
       'confirm',
       t('profile.cancelSubscription', 'Cancelar Suscripción'),
-      t('profile.cancelSubscriptionConfirm', '¿Estás seguro de que deseas cancelar tu suscripción Pro?'),
+      t('profile.cancelSubscriptionConfirm', '¿Deseas gestionar o cancelar la renovación de tu suscripción en la tienda de tu dispositivo?'),
       async () => {
+        try {
+          if (Platform.OS === 'android') {
+            await Linking.openURL('https://play.google.com/store/account/subscriptions?package=com.fitgo.app');
+          } else if (Platform.OS === 'ios') {
+            await Linking.openURL('https://apps.apple.com/account/subscriptions');
+          }
+        } catch {}
         await usePurchaseStore.getState().cancelPro();
-        setToastMsg({ text: t('profile.subscriptionCancelled', 'Suscripción cancelada correctamente'), type: 'success' });
+        setToastMsg({ text: t('profile.subscriptionCancelled', 'Suscripción gestionada correctamente'), type: 'success' });
       },
       () => {},
-      t('profile.cancelSubscription', 'Cancelar Suscripción'),
+      t('profile.openStoreSub', 'Abrir Tienda'),
       t('common.cancel')
     );
   };
@@ -818,13 +870,13 @@ export default function ProfileScreen() {
             />
             {showAbout && (
               <View style={{ backgroundColor: colors.surfaceAlt + '10', borderTopWidth: 1, borderTopColor: colors.border + '15' }}>
-                <SettingsItem icon={Globe} label={t('about.website', 'Sitio Web')} value="FitGO Oficial" indent onPress={() => Linking.openURL('https://fit-go-page.vercel.app/es')} iconColor="#3B82F6" />
+                <SettingsItem icon={Globe} label={t('about.website', 'Sitio Web')} value="fitgo.lat" indent onPress={() => Linking.openURL('https://www.fitgo.lat/en')} iconColor="#3B82F6" />
                 <SettingsItem icon={Smartphone} label={t('about.tiktok', 'TikTok')} value="@fit_go" indent onPress={() => Linking.openURL('https://www.tiktok.com/@fit_go?is_from_webapp=1&sender_device=pc')} iconColor="#FF0050" />
                 <SettingsItem icon={Camera} label={t('about.instagram', 'Instagram')} value="@fit___go" indent onPress={() => Linking.openURL('https://www.instagram.com/fit___go/')} iconColor="#E1306C" />
                 <SettingsItem icon={Mail} label={t('about.email', 'Email Oficial')} value="fitgoenterprise@gmail.com" indent onPress={() => Linking.openURL('mailto:fitgoenterprise@gmail.com')} iconColor="#EA4335" />
                 <SettingsItem icon={MessageSquare} label={t('profile.sendFeedback', 'Enviar Sugerencia')} indent onPress={() => Linking.openURL('mailto:fitgoenterprise@gmail.com')} iconColor="#10B981" />
                 <SettingsItem icon={Heart} label={t('about.credits', 'Créditos')} indent onPress={() => showAlert('info', t('about.creditsTitle', 'Créditos'), t('about.creditsMessage', 'Las animaciones (GIFs) del directorio de ejercicios son cortesía de ExerciseDB API.'), () => {}, undefined, t('about.creditsOk', 'Entendido'))} iconColor="#EF4444" />
-                <SettingsItem icon={Info} label={t('about.version', 'Versión')} value="v2.1.1" indent iconColor={colors.textMuted} />
+                <SettingsItem icon={Info} label={t('about.version', 'Versión')} value="v3.2.4" indent iconColor={colors.textMuted} />
               </View>
             )}
           </SettingsSection>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, usePathname } from "@/i18n/routing";
 import { Menu, X, Zap, LogOut, ChevronRight } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -13,7 +13,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);

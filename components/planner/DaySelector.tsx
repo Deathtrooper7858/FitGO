@@ -76,7 +76,7 @@ function DaySelector({
           premiumColor === 'admin_glow' ? '#00F0FF' : premiumColor,
           (premiumColor === 'admin_glow' ? '#00F0FF' : premiumColor) + 'CC',
         ]
-      : colors.gradientPrimary || ['#7C5CFC', '#4338CA'];
+      : colors.gradientPrimary || [colors.primary, colors.primaryDark || '#4338CA'];
 
   return (
     <ScrollView

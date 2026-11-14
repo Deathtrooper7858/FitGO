@@ -235,7 +235,7 @@ function MealPlanView({
             </Text>
             {!isProActually && !loading && (
               <TouchableOpacity
-                style={[mv.proBtn, { backgroundColor: colors.primary }]}
+                style={[mv.proBtn, { backgroundColor: colors.primary, shadowColor: colors.primary }]}
                 activeOpacity={0.8}
                 onPress={() => router.push('/modals/paywall')}
               >

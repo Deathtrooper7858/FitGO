@@ -542,7 +542,7 @@ export default function ScanModal() {
             flash={flash}
             enableTorch={flash === 'on'}
             onBarcodeScanned={mode === 'barcode' && !scanned ? (e) => handleBarcode(e.data) : undefined}
-            barcodeScannerSettings={mode === 'barcode' ? { barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'qr', 'code128'] } : undefined}
+            barcodeScannerSettings={mode === 'barcode' ? { barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'qr', 'code128', 'code39', 'itf14', 'datamatrix', 'pdf417'] } : undefined}
           />
         ) : (
           <>

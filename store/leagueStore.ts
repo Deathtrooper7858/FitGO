@@ -82,6 +82,29 @@ let activeSquadChannel: any = null;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+// ── Anti-Cheating Rules & Throttles ──────────────────────────────────────────
+const ANTI_CHEAT = {
+  MAX_DAILY_POINTS: 1500,
+  MAX_SINGLE_AWARD: 500,
+  MIN_AWARD_INTERVAL_MS: 1200,
+  VALID_REASONS: new Set([
+    'meal_log',
+    'macro_perfect',
+    'workout',
+    'hydration',
+    'squad_created',
+    'challenge_completed',
+    'streak_milestone',
+    'social_post',
+    'general',
+    'step_goal',
+    'fasting_completed',
+  ]),
+};
+
+let lastAwardCallTime = 0;
+let lastAwardCallReason = '';
+
 export const LEAGUE_POINTS = {
   MEAL_LOG: 10,
   MACRO_PERFECT: 100,
@@ -481,19 +504,51 @@ export const useLeagueStore = create<LeagueStore>()(
     }
   },
 
-  // ── Award generic points via RPC ──────────────────────────────────────────
+  // ── Award generic points via RPC with Anti-Cheating validation ───────────
   awardPoints: async (userId: string, points: number, reason: string) => {
-    // Reset daily counter if date changed
+    // 1. Anti-Cheat: Validate Reason
+    const sanitizedReason = reason?.toLowerCase()?.trim() || 'general';
+    if (!ANTI_CHEAT.VALID_REASONS.has(sanitizedReason)) {
+      console.warn(`[AntiCheat] Blocked suspicious point award reason: "${reason}"`);
+      return;
+    }
+
+    // 2. Anti-Cheat: Rapid burst / spam throttle (same reason within interval)
+    const now = Date.now();
+    if (sanitizedReason === lastAwardCallReason && now - lastAwardCallTime < ANTI_CHEAT.MIN_AWARD_INTERVAL_MS) {
+      console.warn(`[AntiCheat] Blocked rapid burst point award (${sanitizedReason})`);
+      return;
+    }
+    lastAwardCallTime = now;
+    lastAwardCallReason = sanitizedReason;
+
+    // 3. Reset daily counter if date changed
     const today = getLocalDateString();
     if (get().lastPointsDate !== today) {
       set({ todayPointsEarned: 0, lastPointsDate: today });
     }
 
-    const { myStreak } = get();
-    const multiplier = getStreakMultiplier(myStreak);
-    const finalPoints = Math.round(points * multiplier);
+    // 4. Anti-Cheat: Cap single award & daily ceiling
+    const sanitizedBasePoints = Math.max(0, Math.min(ANTI_CHEAT.MAX_SINGLE_AWARD, Math.round(points)));
+    if (sanitizedBasePoints <= 0) return;
 
-    __DEV__ && console.log(`[LeagueStore] ⭐ Awarding ${finalPoints} pts (base: ${points}, streak: ${myStreak}, multiplier: ${multiplier}x, reason: ${reason})`);
+    const currentToday = get().todayPointsEarned;
+    if (currentToday >= ANTI_CHEAT.MAX_DAILY_POINTS) {
+      console.warn(`[AntiCheat] Daily points cap (${ANTI_CHEAT.MAX_DAILY_POINTS}) reached for user.`);
+      return;
+    }
+
+    const { myStreak } = get();
+    const multiplier = Math.min(2.0, Math.max(1.0, getStreakMultiplier(myStreak)));
+    let finalPoints = Math.round(sanitizedBasePoints * multiplier);
+
+    // Clamp so daily total doesn't overshoot
+    if (currentToday + finalPoints > ANTI_CHEAT.MAX_DAILY_POINTS) {
+      finalPoints = ANTI_CHEAT.MAX_DAILY_POINTS - currentToday;
+    }
+    if (finalPoints <= 0) return;
+
+    __DEV__ && console.log(`[LeagueStore] ⭐ Awarding ${finalPoints} pts (base: ${sanitizedBasePoints}, streak: ${myStreak}, multiplier: ${multiplier}x, reason: ${sanitizedReason})`);
 
     // Update local state immediately — UI reflects intent without waiting for network
     set(state => ({
@@ -503,14 +558,12 @@ export const useLeagueStore = create<LeagueStore>()(
     }));
 
     // Persist to DB in background — never blocks the caller.
-    // award_league_points RPC: updates users.league_points AND users.squad_points.
-    // The DB trigger on squad_points propagates delta to squad_members.contributed_points.
     void (async () => {
       try {
         const { error: rpcErr } = await supabase.rpc('award_league_points', {
           p_user_id: userId,
-          p_points: points,   // base points — streak multiplier also applied server-side
-          p_reason: reason,
+          p_points: sanitizedBasePoints,
+          p_reason: sanitizedReason,
         });
         if (rpcErr) {
           console.warn('[LeagueStore] award_league_points RPC error:', rpcErr.message);

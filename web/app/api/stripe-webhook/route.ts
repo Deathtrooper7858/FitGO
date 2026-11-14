@@ -43,7 +43,7 @@ export async function POST(req: Request) {
             .single();
 
           const currentRole = dbUser?.role ?? "user";
-          const isPrivileged = ["admin", "super_admin", "owner"].includes(currentRole);
+          const isPrivileged = ["admin", "super_admin", "owner", "master", "maestro"].includes(currentRole);
 
           await supabaseAdmin
             .from("users")
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
             .single();
 
           if (dbUser) {
-            const isPrivileged = ["admin", "super_admin", "owner"].includes(dbUser.role ?? "");
+            const isPrivileged = ["admin", "super_admin", "owner", "master", "maestro"].includes(dbUser.role ?? "");
             await supabaseAdmin
               .from("users")
               .update({

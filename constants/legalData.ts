@@ -680,7 +680,7 @@ export const STRUCTURED_PRIVACY: Record<string, LegalDocument> = {
         type: "clause",
         number: "07",
         title: "Contact & DPO",
-        summary: "Contact our Data Protection Officer at fitgoenterprise@gmail.com or visit https://www.fitgo.app",
+        summary: "Contact our Data Protection Officer at fitgoenterprise@gmail.com or visit https://www.fitgo.lat",
         fullContent: "For privacy inquiries or to exercise your rights, contact our Data Protection Officer at fitgoenterprise@gmail.com. We respond to all verified inquiries within 30 business days."
       }
     ]
@@ -768,7 +768,7 @@ export const STRUCTURED_PRIVACY: Record<string, LegalDocument> = {
         type: "clause",
         number: "07",
         title: "Contacto y Delegado de Privacidad",
-        summary: "Escríbenos a fitgoenterprise@gmail.com o visita nuestro sitio https://www.fitgo.app",
+        summary: "Escríbenos a fitgoenterprise@gmail.com o visita nuestro sitio https://www.fitgo.lat",
         fullContent: "Para consultas de privacidad o ejercer tus derechos, comunícate con nuestro Oficial de Protección de Datos a fitgoenterprise@gmail.com. Atendemos todas las solicitudes en un plazo máximo de 30 días."
       }
     ]

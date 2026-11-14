@@ -31,6 +31,7 @@ import { Radius } from '../../constants';
 
 export const ANDROID_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.fitgo.app&hl=es';
+export const OFFICIAL_WEB_URL = 'https://www.fitgo.lat/en';
 
 interface InviteFriendsModalProps {
   visible: boolean;
@@ -130,12 +131,12 @@ export function InviteFriendsModal({
       } catch {}
       const inviteMsg = t(
         'profile.inviteAndroidMessage',
-        '¡Hola! Te invito a unirte a FitGO para alcanzar tus metas fitness y de nutrición. 💪🔥\n\nDescarga la app en Google Play Store:\n{{url}}',
-        { url: ANDROID_PLAY_STORE_URL }
+        '¡Hola! Te invito a unirte a FitGO para alcanzar tus metas fitness y de nutrición. 💪🔥\n\nSitio Oficial:\n{{webUrl}}\n\nDescarga la app en Google Play Store:\n{{url}}',
+        { url: ANDROID_PLAY_STORE_URL, webUrl: OFFICIAL_WEB_URL }
       );
       await Share.share({
         message: inviteMsg,
-        url: ANDROID_PLAY_STORE_URL,
+        url: OFFICIAL_WEB_URL,
         title: 'FitGO',
       });
     } catch (err) {

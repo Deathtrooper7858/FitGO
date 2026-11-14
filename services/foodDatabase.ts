@@ -493,86 +493,97 @@ export async function searchFoodOFF(query: string, language: string = 'en', page
 
 // ─── OpenFoodFacts barcode lookup ──────────────────────────────────────────────
 export async function getFoodByBarcode(barcode: string, language: string = 'en'): Promise<FoodItem | null> {
+  const cleanBarcode = barcode.trim().replace(/[^0-9A-Za-z]/g, '');
+  if (!cleanBarcode) return null;
   const langKey = language.substring(0, 2).toLowerCase();
-  try {
-    const { data } = await axios.get(`${OFF_BASE}/api/v0/product/${barcode}.json`, {
-      headers: {
-        'User-Agent': 'FitGO - Android/iOS - 1.0.0 - fitgoenterprise@gmail.com',
-      },
-      timeout: 8000,
-    });
 
-    if (data && data.status === 1 && data.product) {
-      const p = data.product;
-      const nut = p.nutriments || {};
-      const cal = nut['energy-kcal_100g'] ?? (nut['energy_100g'] ? Math.round(nut['energy_100g'] / 4.184) : 0);
+  // Try cleanBarcode, and if 12-digit UPC try zero-padded 13-digit EAN query
+  const candidateCodes = [cleanBarcode];
+  if (cleanBarcode.length === 12) {
+    candidateCodes.push('0' + cleanBarcode);
+  }
 
-      // Try active language first, then standard fallbacks
-      let name = p[`product_name_${langKey}`] || 
-                 p.product_name || 
-                 p.product_name_en || 
-                 p.product_name_es || 
-                 p[`generic_name_${langKey}`] || 
-                 p.generic_name || 
-                 p.generic_name_en || 
-                 p.generic_name_es || 
-                 p.product_name_fr || 
-                 p.product_name_pt || 
-                 p.product_name_de || 
-                 p.product_name_it || 
-                 p.product_name_ru || 
-                 '';
+  for (const code of candidateCodes) {
+    try {
+      const { data } = await axios.get(`${OFF_BASE}/api/v0/product/${code}.json`, {
+        headers: {
+          'User-Agent': 'FitGO - Android/iOS - 1.0.0 - fitgoenterprise@gmail.com',
+        },
+        timeout: 7000,
+      });
 
-      if (!name) {
-        const localizedKey = Object.keys(p).find(k => k.startsWith('product_name_') && p[k]);
-        if (localizedKey) name = p[localizedKey];
+      if (data && data.status === 1 && data.product) {
+        const p = data.product;
+        const nut = p.nutriments || {};
+        const cal = nut['energy-kcal_100g'] ?? (nut['energy_100g'] ? Math.round(nut['energy_100g'] / 4.184) : 0);
+
+        // Try active language first, then standard fallbacks
+        let name = p[`product_name_${langKey}`] || 
+                   p.product_name || 
+                   p.product_name_en || 
+                   p.product_name_es || 
+                   p[`generic_name_${langKey}`] || 
+                   p.generic_name || 
+                   p.generic_name_en || 
+                   p.generic_name_es || 
+                   p.product_name_fr || 
+                   p.product_name_pt || 
+                   p.product_name_de || 
+                   p.product_name_it || 
+                   p.product_name_ru || 
+                   '';
+
+        if (!name) {
+          const localizedKey = Object.keys(p).find(k => k.startsWith('product_name_') && p[k]);
+          if (localizedKey) name = p[localizedKey];
+        }
+
+        if (name && name !== 'Unknown product') {
+          return {
+            id:       code,
+            name:     name,
+            brand:    p.brands || p.brand || p.brands_tags?.[0] || '',
+            calories: Math.max(0, Math.round(cal)),
+            protein:  Math.max(0, Math.round(nut['proteins_100g']    ?? 0)),
+            carbs:    Math.max(0, Math.round(nut['carbohydrates_100g'] ?? 0)),
+            fat:      Math.max(0, Math.round(nut['fat_100g']          ?? 0)),
+            saturatedFat: Math.max(0, Math.round(nut['saturated-fat_100g'] ?? 0)),
+            transFat:     Math.max(0, Math.round(nut['trans-fat_100g']     ?? 0)),
+            sugar:    Math.max(0, Math.round(nut['sugars_100g']        ?? 0)),
+            fiber:    Math.max(0, Math.round(nut['fiber_100g']         ?? 0)),
+            sodium:   Math.max(0, Math.round((nut['sodium_100g']       ?? 0) * 1000)),
+            iron:     Math.max(0, Math.round((nut['iron_100g']       ?? 0) * 1000)),
+            calcium:  Math.max(0, Math.round((nut['calcium_100g']    ?? 0) * 1000)),
+            imageUrl: p.image_front_small_url,
+            source:   'openfoodfacts' as const,
+          };
+        }
       }
-
-      if (name && name !== 'Unknown product') {
-        return {
-          id:       barcode,
-          name:     name,
-          brand:    p.brands || p.brand || p.brands_tags?.[0] || '',
-          calories: Math.round(cal),
-          protein:  Math.round(nut['proteins_100g']    ?? 0),
-          carbs:    Math.round(nut['carbohydrates_100g'] ?? 0),
-          fat:      Math.round(nut['fat_100g']          ?? 0),
-          saturatedFat: Math.round(nut['saturated-fat_100g'] ?? 0),
-          transFat:     Math.round(nut['trans-fat_100g']     ?? 0),
-          sugar:    Math.round(nut['sugars_100g']        ?? 0),
-          fiber:    Math.round(nut['fiber_100g']         ?? 0),
-          sodium:   Math.round((nut['sodium_100g']       ?? 0) * 1000),
-          iron:     Math.round((nut['iron_100g']       ?? 0) * 1000),
-          calcium:  Math.round((nut['calcium_100g']    ?? 0) * 1000),
-          imageUrl: p.image_front_small_url,
-          source:   'openfoodfacts' as const,
-        };
-      }
+    } catch (err) {
+      console.warn('[OpenFoodFacts] Barcode fetch error for code:', code, err);
     }
-  } catch (err) {
-    console.warn('[OpenFoodFacts] Barcode fetch error:', err);
   }
 
   // Fallback to Groq AI barcode lookup
-  console.log(`[Barcode fallback] OpenFoodFacts lookup failed or returned empty name for barcode: ${barcode}. Attempting Groq AI lookup...`);
+  console.log(`[Barcode fallback] OpenFoodFacts lookup failed or returned empty name for barcode: ${cleanBarcode}. Attempting Groq AI lookup...`);
   try {
-    const aiFood = await getFoodByBarcodeAI(barcode, language);
+    const aiFood = await getFoodByBarcodeAI(cleanBarcode, language);
     if (aiFood) {
       return {
-        id:       barcode,
+        id:       cleanBarcode,
         name:     aiFood.name,
         brand:    aiFood.brand,
-        calories: aiFood.calories,
-        protein:  aiFood.protein,
-        carbs:    aiFood.carbs,
-        fat:      aiFood.fat,
-        sugar:    aiFood.sugar,
-        fiber:    aiFood.fiber,
-        sodium:   aiFood.sodium,
-        saturatedFat: aiFood.saturatedFat,
-        transFat:     aiFood.transFat,
-        iron:     aiFood.iron,
-        calcium:  aiFood.calcium,
+        calories: Math.max(0, Math.round(aiFood.calories)),
+        protein:  Math.max(0, Math.round(aiFood.protein)),
+        carbs:    Math.max(0, Math.round(aiFood.carbs)),
+        fat:      Math.max(0, Math.round(aiFood.fat)),
+        sugar:    Math.max(0, Math.round(aiFood.sugar || 0)),
+        fiber:    Math.max(0, Math.round(aiFood.fiber || 0)),
+        sodium:   Math.max(0, Math.round(aiFood.sodium || 0)),
+        saturatedFat: Math.max(0, Math.round(aiFood.saturatedFat || 0)),
+        transFat:     Math.max(0, Math.round(aiFood.transFat || 0)),
+        iron:     Math.max(0, Math.round(aiFood.iron || 0)),
+        calcium:  Math.max(0, Math.round(aiFood.calcium || 0)),
         source:   'custom' as const,
       };
     }

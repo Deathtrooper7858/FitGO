@@ -101,7 +101,6 @@ export default function FitGOChallenges() {
     if (challenge.my_status === 'completed' || challenge.status === 'completed') {
       return Number(challenge.target_value) || 1;
     }
-    const target = Number(challenge.target_value) || 1;
     const startStr = (challenge.start_date || challenge.created_at || todayStr).slice(0, 10);
     const endStr = (challenge.end_date || todayStr).slice(0, 10);
 

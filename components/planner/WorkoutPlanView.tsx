@@ -204,11 +204,11 @@ function WorkoutPlanView({
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
             router.push({ pathname: '/modals/focus-mode', params: { day: activeDay } });
           }}
-          style={wv.primaryFocusBtn}
+          style={[wv.primaryFocusBtn, { shadowColor: colors.primary }]}
           activeOpacity={0.85}
         >
           <LinearGradient
-            colors={colors.gradientPrimary || ['#7C5CFC', '#4338CA']}
+            colors={colors.gradientPrimary || [colors.primary, colors.primaryDark || '#4338CA']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={wv.primaryFocusGrad}

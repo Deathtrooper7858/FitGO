@@ -17,6 +17,7 @@ import { useAICreditsStore } from '../store/aiCreditsStore';
 import { usePlannerStore } from '../store/plannerStore';
 import { useNetworkStore } from '../store/networkStore';
 import { useSyncStore } from '../store/syncStore';
+import { setupNotificationListeners, registerForPushNotificationsAsync } from '../services/notifications';
 
 import i18n from '../i18n';
 import { useTheme } from '../hooks/useTheme';
@@ -166,9 +167,21 @@ function RootLayout() {
       }
     });
 
+    const unsubscribeNotif = setupNotificationListeners((targetRoute: string) => {
+      try {
+        router.push(targetRoute as any);
+      } catch (err) {
+        console.warn('[RootLayout] Notification navigation error:', err);
+      }
+    });
+
+    // Register push notifications and sync token
+    registerForPushNotificationsAsync().catch(() => {});
+
     return () => {
       unsubscribeNetwork?.();
       unsubscribeSync();
+      unsubscribeNotif?.();
     };
   }, []);
 

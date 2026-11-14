@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
-import { User, Scale, Ruler, Calendar, Check, Lock, X, Crown } from 'lucide-react-native';
+import { User, Scale, Ruler, Calendar, Check, Lock, X, Crown, Sparkles } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../hooks/useTheme';
 import { useIsPro } from '../../hooks/useIsPro';
@@ -97,12 +97,12 @@ export function EditModal({
     isProOrPrivilegedRole(role)
   );
 
-  const getInitialColor = () => {
+  const getInitialColor = useCallback(() => {
     if (initialNameColor !== undefined && initialNameColor !== null) {
       return initialNameColor.toLowerCase() === '#4c1d95' ? '#8B5CF6' : initialNameColor;
     }
     return isUserPro ? '#FFB800' : '';
-  };
+  }, [initialNameColor, isUserPro]);
 
   const [value, setValue] = useState(initialValue ?? '');
   const [selectedColor, setSelectedColor] = useState(getInitialColor);
@@ -113,7 +113,7 @@ export function EditModal({
       setValue(initialValue ?? '');
       setSelectedColor(getInitialColor());
     }
-  }, [visible, initialValue, initialNameColor, isUserPro]);
+  }, [visible, initialValue, getInitialColor]);
 
   // Metadatos temáticos según el campo
   let FieldIcon = User;
@@ -263,6 +263,47 @@ export function EditModal({
                 </View>
               )}
             </View>
+
+            {/* Vista previa en vivo del Nombre */}
+            {field === 'name' && (
+              <View
+                style={[
+                  styles.previewBox,
+                  {
+                    backgroundColor: colors.surfaceAlt + '40',
+                    borderColor: selectedColor ? (selectedColor === 'admin_glow' ? '#00F0FF' : selectedColor) + '50' : colors.border + '40',
+                  },
+                ]}
+              >
+                <View style={styles.previewHeaderRow}>
+                  <Sparkles size={13} color={selectedColor === 'admin_glow' ? '#00F0FF' : selectedColor || colors.primary} />
+                  <Text style={[styles.previewLabel, { color: colors.textMuted }]}>
+                    {t('profile.livePreview', 'Vista previa en tu perfil')}
+                  </Text>
+                </View>
+                <View style={styles.previewNameRow}>
+                  <Text
+                    style={[
+                      styles.previewNameText,
+                      {
+                        color: selectedColor === 'admin_glow'
+                          ? '#00F0FF'
+                          : selectedColor || colors.textPrimary,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {value.trim() || placeholder}
+                  </Text>
+                  {isUserPro && (
+                    <Crown
+                      size={16}
+                      color={selectedColor === 'admin_glow' ? '#00F0FF' : selectedColor || '#FFB800'}
+                    />
+                  )}
+                </View>
+              </View>
+            )}
 
             {/* Selector de color de nombre (Pro) */}
             {field === 'name' && (
@@ -492,6 +533,36 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.5,
+  },
+
+  // Preview Box
+  previewBox: {
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  previewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  previewLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  previewNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  previewNameText: {
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: -0.3,
   },
 
   // Name color picker

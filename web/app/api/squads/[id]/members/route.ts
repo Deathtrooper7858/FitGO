@@ -33,10 +33,23 @@ export async function GET(
       return NextResponse.json({ members: [], error: error.message }, { status: 500 });
     }
 
-    const mappedMembers = (data || []).map((m: any) => {
+    interface SquadMemberRow {
+      user_id?: string;
+      name?: string | null;
+      avatar_url?: string | null;
+      league_points?: number | null;
+      current_streak?: number | null;
+      name_color?: string | null;
+      total_league_points?: number | null;
+      role?: string | null;
+      is_pro?: boolean | null;
+      [key: string]: unknown;
+    }
+
+    const mappedMembers = ((data as SquadMemberRow[]) || []).map((m) => {
       let color = m.name_color?.trim() || null;
       if (color?.toLowerCase() === '#4c1d95') color = '#8B5CF6';
-      if ((m.is_pro || ['owner', 'admin', 'super_admin'].includes(m.role)) && (!color || color === '')) {
+      if ((m.is_pro || ['owner', 'admin', 'super_admin', 'master', 'maestro'].includes(m.role || '')) && (!color || color === '')) {
         color = '#FFB800';
       }
       return { ...m, name_color: color };

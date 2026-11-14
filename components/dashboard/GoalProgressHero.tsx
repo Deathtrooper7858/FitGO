@@ -189,7 +189,7 @@ export const GoalProgressHero = React.memo(function GoalProgressHero({
           {/* Bar track */}
           <View style={[s.progressBarTrack, { backgroundColor: colors.border + '60' }]}>
             <LinearGradient
-              colors={[accent, '#7C5CFC']}
+              colors={[accent, colors.primaryDark || accent]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={[s.progressBarFill, { width: `${clampedPct}%` }]}

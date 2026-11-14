@@ -69,5 +69,10 @@ describe('contentFilter', () => {
       const sentence = 'Estoy en mi computadora analizando el pasado.';
       expect(sanitizeContent(sentence)).toBe(sentence);
     });
+
+    it('normalizes diacritics and leetspeak correctly', () => {
+      expect(normalizeText('Hólá Múndó')).toBe('hola mundo');
+      expect(normalizeText('p3nd3j0')).toBe('pendejo');
+    });
   });
 });

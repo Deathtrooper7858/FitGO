@@ -38,7 +38,7 @@ export async function GET() {
     if (error) throw error;
 
     const mapped = (data as UserRow[] || []).map((u) => {
-      const hasPremiumAccess = u.is_pro || ["owner", "admin", "super_admin"].includes(u.role ?? "");
+      const hasPremiumAccess = u.is_pro || ["owner", "admin", "super_admin", "master", "maestro"].includes(u.role ?? "");
       let validNameColor = u.name_color?.trim() || null;
 
       if (validNameColor?.toLowerCase() === "#4c1d95") {
