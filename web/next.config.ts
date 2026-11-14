@@ -55,6 +55,10 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   silent: !process.env.CI,
   widenClientFileUpload: true,
   tunnelRoute: "/monitoring",
+  webpack: {
+    autoInstrumentMiddleware: false,
+  },
+  autoInstrumentMiddleware: false,
   sourcemaps: {
     disable: true,
   },

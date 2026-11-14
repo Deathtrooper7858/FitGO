@@ -1,5 +1,10 @@
 import createMiddleware from 'next-intl/middleware';
-import {routing} from './i18n/routing';
+import {defineRouting} from 'next-intl/routing';
+
+export const routing = defineRouting({
+  locales: ['de', 'en', 'es', 'fr', 'it', 'pt', 'ru'],
+  defaultLocale: 'es'
+});
 
 export default createMiddleware(routing);
 
