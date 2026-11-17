@@ -1,6 +1,6 @@
 {
   "name": "fitgo",
-  "version": "3.2.4",
+  "version": "3.5.3",
   "main": "index.ts",
   "scripts": {
     "start": "react-native start",

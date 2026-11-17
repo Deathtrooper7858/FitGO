@@ -34,9 +34,9 @@ export const CHANNELS = {
     id: 'nutrition',
     get name() { return '🥗 ' + i18n.t('notifications.channels.nutrition'); },
     get description() { return i18n.t('notifications.channels.nutritionDesc'); },
-    importance: 3, // IMPORTANCE_LOW
+    importance: 4, // IMPORTANCE_DEFAULT ensures audible sound & vibration
     lightColor: '#81C784',
-    vibrationPattern: [0, 150],
+    vibrationPattern: [0, 250, 150, 250],
   },
   fitness: {
     id: 'fitness',
@@ -58,9 +58,9 @@ export const CHANNELS = {
     id: 'reminders',
     get name() { return '⏰ ' + i18n.t('notifications.channels.reminders'); },
     get description() { return i18n.t('notifications.channels.remindersDesc'); },
-    importance: 3,
+    importance: 4, // IMPORTANCE_DEFAULT ensures audible ring & vibration
     lightColor: '#CE93D8',
-    vibrationPattern: [0, 250, 250, 250],
+    vibrationPattern: [0, 250, 200, 250],
   },
   default: {
     id: 'default',
@@ -123,8 +123,9 @@ async function ensureChannels(notif: any) {
         name: channel.name,
         description: channel.description,
         importance: channel.importance,
+        sound: 'default',
         vibrationPattern: channel.vibrationPattern,
-        lightColor: '#7C5CFC',
+        lightColor: channel.lightColor || '#7C5CFC',
         enableVibrate: true,
         enableLights: true,
         showBadge: true,
@@ -199,7 +200,8 @@ export async function scheduleReminder(reminder: Reminder): Promise<string | und
         content: {
           title: reminder.title,
           body: reminder.body,
-          sound: true,
+          sound: 'default',
+          vibrate: CHANNELS[channelId as ChannelKey]?.vibrationPattern || [0, 250, 250, 250],
           channelId,
           color: '#7C5CFC',
         },
@@ -222,7 +224,8 @@ export async function scheduleReminder(reminder: Reminder): Promise<string | und
         content: {
           title: reminder.title,
           body: reminder.body,
-          sound: true,
+          sound: 'default',
+          vibrate: CHANNELS[channelId as ChannelKey]?.vibrationPattern || [0, 250, 250, 250],
           channelId,
           color: '#7C5CFC',
         },

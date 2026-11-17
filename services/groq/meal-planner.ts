@@ -1,6 +1,48 @@
 import i18n from '../../i18n';
 import { getLang, fetchGroq, CHAT_MODEL, FAST_MODEL } from './core';
 
+const FOOD_LABEL_MAP_ES: Record<string, string> = {
+  chicken: 'Pechuga de pollo',
+  beef: 'Carne de res magra',
+  fish: 'Pescado blanco',
+  pork: 'Cerdo magro',
+  eggs: 'Huevos',
+  turkey: 'Pavo',
+  tuna: 'Atún',
+  salmon: 'Salmón',
+  shrimp: 'Camarones',
+  tofu: 'Tofu',
+  rice: 'Arroz blanco/integral',
+  oats: 'Avena',
+  potatoes: 'Papas/patatas',
+  sweet_potatoes: 'Batata/camote',
+  bread: 'Pan integral',
+  pasta: 'Pasta',
+  quinoa: 'Quinoa',
+  beans: 'Frijoles/alubias',
+  lentils: 'Lentejas',
+  olive_oil: 'Aceite de oliva',
+  avocado: 'Aguacate',
+  nuts: 'Frutos secos',
+  peanut_butter: 'Crema de cacahuate/maní',
+  cheese: 'Queso bajo en grasa',
+  milk: 'Leche',
+  yogurt: 'Yogur griego',
+  broccoli: 'Brócoli',
+  spinach: 'Espinacas',
+  tomato: 'Tomate',
+  banana: 'Plátano/banana',
+  apple: 'Manzana',
+  berries: 'Frutos rojos/berries',
+};
+
+function formatAvailableFoods(foods?: string[], isSpanish: boolean = true): string {
+  if (!foods || foods.length === 0) return '';
+  return foods
+    .map(f => (isSpanish && FOOD_LABEL_MAP_ES[f.toLowerCase()] ? FOOD_LABEL_MAP_ES[f.toLowerCase()] : f))
+    .join(', ');
+}
+
 // ─── Generate weekly meal plan ─────────────────────────────────────────────────
 export async function generateMealPlan(userProfile: {
   targetCalories: number;
@@ -39,8 +81,9 @@ export async function generateMealPlan(userProfile: {
 
   // Available foods instructions
   const hasFoods = (userProfile.availableFoods?.length ?? 0) > 0;
+  const formattedFoods = formatAvailableFoods(userProfile.availableFoods, targetLang === 'Spanish');
   const foodsInstruction = hasFoods
-    ? `AVAILABLE FOODS (STRICT): The user has specified these foods as available at home or preferred. You MUST build every meal using ONLY ingredients from this list or simple pantry staples (salt, oil, water, basic spices). Do NOT suggest foods outside this list: ${userProfile.availableFoods!.join(', ')}`
+    ? `AVAILABLE FOODS (STRICT): The user has specified these foods as available at home or preferred. You MUST build every meal using ONLY ingredients from this list or simple pantry staples (salt, oil, water, basic spices). Do NOT suggest foods outside this list: ${formattedFoods}`
     : 'No specific food list provided — use a varied, balanced selection of healthy whole foods appropriate for the user\'s goal and restrictions.';
 
   const prompt = `You are an expert sports nutritionist and dietitian AI. Create a 7-day personalized meal plan for the following user. Your goal is maximum personalization and caloric precision.
@@ -168,8 +211,9 @@ export async function generateDailyMealPlan(userProfile: any, language: string =
   const activityLabel = activityDesc[userProfile.activityLevel ?? ''] ?? userProfile.activityLevel ?? 'Unknown';
 
   const hasFoods = (userProfile.availableFoods?.length ?? 0) > 0;
+  const formattedFoods = formatAvailableFoods(userProfile.availableFoods, targetLang === 'Spanish');
   const foodsInstruction = hasFoods
-    ? `AVAILABLE FOODS (STRICT): You MUST build every meal using ONLY ingredients from this list: ${userProfile.availableFoods!.join(', ')}`
+    ? `AVAILABLE FOODS (STRICT): You MUST build every meal using ONLY ingredients from this list: ${formattedFoods}`
     : 'No specific food list provided.';
 
   const targetCal = userProfile.targetCalories || 2000;

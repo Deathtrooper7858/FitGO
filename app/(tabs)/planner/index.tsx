@@ -127,6 +127,7 @@ export default function PlannerScreen() {
   const [exerciseMetrics, setExerciseMetrics] = useState<Record<number, { weight: string; rpe: string }>>({});
   const [isHomeWorkout, setIsHomeWorkout] = useState(false);
   const [homeEquipment, setHomeEquipment] = useState('');
+  const [availableMachines, setAvailableMachines] = useState('');
   const [expandedEqCategory, setExpandedEqCategory] = useState<string | null>(null);
   const [customWeightInput, setCustomWeightInput] = useState('');
   const [weightUnit, setWeightUnit] = useState<'kg' | 'lbs'>('kg');
@@ -381,6 +382,7 @@ export default function PlannerScreen() {
             medicationsSupplements: profile.medicationsSupplements,
             homeWorkout: isHomeWorkout,
             homeEquipment,
+            availableMachines,
           },
           language,
           day
@@ -510,6 +512,7 @@ export default function PlannerScreen() {
             medicationsSupplements: profile.medicationsSupplements,
             homeWorkout: isHomeWorkout,
             homeEquipment,
+            availableMachines,
             intensityMode: options?.intensityMode || 'standard',
             focusMuscles,
             energyMode,
@@ -824,6 +827,11 @@ export default function PlannerScreen() {
     setHomeEquipment(arr.includes(item) ? arr.filter((i: string) => i !== item).join(', ') : [...arr, item].join(', '));
   };
 
+  const handleToggleMachine = (item: string) => {
+    const arr = availableMachines.split(',').map((s: string) => s.trim()).filter((s: string) => s);
+    setAvailableMachines(arr.includes(item) ? arr.filter((i: string) => i !== item).join(', ') : [...arr, item].join(', '));
+  };
+
   const handleAddCustomWeight = () => {
     if (!customWeightInput.trim() || isNaN(Number(customWeightInput.trim().replace(',', '.')))) return;
     handleToggleEquipment(`${weightType} de ${customWeightInput.trim()}${weightUnit}`);
@@ -873,6 +881,7 @@ export default function PlannerScreen() {
           targetCalories={profile?.targetCalories}
           isHomeWorkout={isHomeWorkout}
           homeEquipment={homeEquipment}
+          availableMachines={availableMachines}
           profile={profile}
           premiumColor={safePremiumColor}
           isPremiumCustom={isPremiumCustom}
@@ -1206,13 +1215,14 @@ export default function PlannerScreen() {
                 />
               </View>
 
-              {isHomeWorkout && (
                 <View style={[s.equipmentWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <Text style={[s.equipmentTitle, { color: colors.textPrimary }]}>
-                    {t('planner.equipmentTitle', 'Implementos Disponibles')}
+                    {isHomeWorkout ? t('planner.equipmentTitle', 'Implementos y Objetos Caseros') : t('planner.gymEquipmentTitle', 'Equipamiento y Máquinas Disponibles (Opcional)')}
                   </Text>
                   <Text style={[s.equipmentSub, { color: colors.textSecondary }]}>
-                    {t('planner.equipmentSub', 'Selecciona el equipo que tienes en casa')}
+                    {isHomeWorkout
+                      ? t('planner.equipmentSub', 'Selecciona el equipo o elementos caseros que tienes a mano')
+                      : t('planner.gymEquipmentSub', 'Selecciona máquinas específicas o implementos para personalizar tu rutina')}
                   </Text>
 
                   <View style={{ marginTop: 8 }}>
@@ -1225,6 +1235,19 @@ export default function PlannerScreen() {
                           t('planner.eqParallelBars', 'Barras paralelas'),
                           t('planner.eqGymnasticRings', 'Anillas de gimnasia'),
                           t('planner.eqWeightedVest', 'Chaleco lastrado'),
+                        ],
+                      },
+                      {
+                        id: 'household',
+                        title: t('planner.eqCatHousehold', 'Objetos Caseros / Improvisados'),
+                        items: [
+                          t('planner.eqChair', 'Silla resistente (Dips/Subidas)'),
+                          t('planner.eqTable', 'Mesa firme (Remo invertido)'),
+                          t('planner.eqBackpack', 'Mochila con peso / Libros'),
+                          t('planner.eqWaterBottles', 'Botellas / Garrafas de agua'),
+                          t('planner.eqTowel', 'Toalla (Deslizamientos)'),
+                          t('planner.eqWall', 'Pared despejada (Wall sit / Handstand)'),
+                          t('planner.eqStairs', 'Escaleras o escalón'),
                         ],
                       },
                       {
@@ -1250,6 +1273,24 @@ export default function PlannerScreen() {
                         id: 'weights',
                         title: t('planner.eqCatWeights', 'Pesas y Mancuernas'),
                         items: [],
+                      },
+                      {
+                        id: 'machines',
+                        title: t('planner.eqCatMachines', 'Máquinas de Gimnasio (Opcional)'),
+                        items: [
+                          t('planner.eqLegPress', 'Prensa de piernas (Leg Press)'),
+                          t('planner.eqLatPulldown', 'Polea alta / Lat Pulldown'),
+                          t('planner.eqSeatedRow', 'Polea baja / Remo sentado'),
+                          t('planner.eqSmithMachine', 'Máquina Smith'),
+                          t('planner.eqLegExtension', 'Extensión de cuádriceps'),
+                          t('planner.eqLegCurl', 'Curl femoral acostado / sentado'),
+                          t('planner.eqChestFly', 'Contractora / Peck Deck'),
+                          t('planner.eqCableCrossover', 'Cruce de poleas (Cables)'),
+                          t('planner.eqSquatRack', 'Jaula de sentadillas / Rack'),
+                          t('planner.eqAssistedDip', 'Máquina dominadas/fondos asistidos'),
+                          t('planner.eqHipThrust', 'Máquina de Hip Thrust'),
+                          t('planner.eqCalfMachine', 'Máquina de gemelos'),
+                        ],
                       },
                     ].map(cat => {
                       const isExp = expandedEqCategory === cat.id;
@@ -1356,7 +1397,9 @@ export default function PlannerScreen() {
                                   ? homeEquipment.split(',').map(s => s.trim()).filter(s => s.includes('Mancuerna') || s.includes('Kettlebell') || s.includes('Pesa'))
                                   : cat.items
                                 ).map((item: string) => {
-                                  const arr = homeEquipment.split(',').map(s => s.trim());
+                                  const isMachine = cat.id === 'machines';
+                                  const currentSource = isMachine ? availableMachines : homeEquipment;
+                                  const arr = currentSource.split(',').map(s => s.trim());
                                   const isSel = arr.includes(item);
                                   if (cat.id === 'weights' && !isSel) return null;
                                   return (
@@ -1368,7 +1411,7 @@ export default function PlannerScreen() {
                                           ? { backgroundColor: colors.primary, borderColor: colors.primary }
                                           : { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                                       ]}
-                                      onPress={() => handleToggleEquipment(item)}
+                                      onPress={() => isMachine ? handleToggleMachine(item) : handleToggleEquipment(item)}
                                     >
                                       <Text style={[s.equipmentChipText, { color: isSel ? '#fff' : colors.textPrimary }]}>{item}</Text>
                                       {cat.id === 'weights' && <X size={12} color="#fff" style={{ marginLeft: 4 }} />}
@@ -1394,7 +1437,6 @@ export default function PlannerScreen() {
                     />
                   </View>
                 </View>
-              )}
             </View>
           )}
 

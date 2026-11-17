@@ -80,9 +80,41 @@ export async function analyzeFoodPhoto(base64Image: string, language: string = '
   }
 
   const targetLang = getLang(language);
-  const exampleName = isRomanceLang(targetLang) ? 'Ensalada de pollo' : 'Chicken salad';
+  const exampleName = isRomanceLang(targetLang) ? 'Pechuga de pollo con arroz y ensalada' : 'Grilled chicken with rice and salad';
 
-  const prompt = `Analyze this food image and return ONLY a JSON object with this structure: {"foods": [{"name": "${exampleName}", "grams": 150, "calories": 250, "protein": 20, "carbs": 30, "fat": 8, "sugar": 5, "fiber": 3, "sodium": 300, "iron": 1.2, "calcium": 150, "saturatedFat": 2, "transFat": 0}], "totalCalories": 250, "confidence": "high", "notes": ""}. Important: DO NOT split mixed dishes (like salads, sandwiches, stews) into individual ingredients; keep them as a single unified food item. Use ${targetLang} for names and notes.`;
+  const prompt = `You are a world-class clinical sports nutritionist and computer vision expert.
+Analyze this food image with high scientific accuracy.
+Estimate realistic portions in grams based on visual volume, plate proportions, and food density.
+Return ONLY a valid JSON object matching this exact structure:
+{
+  "foods": [
+    {
+      "name": "${exampleName}",
+      "grams": 250,
+      "calories": 380,
+      "protein": 35,
+      "carbs": 42,
+      "fat": 7,
+      "sugar": 3,
+      "fiber": 4,
+      "sodium": 320,
+      "iron": 1.5,
+      "calcium": 60,
+      "saturatedFat": 1.5,
+      "transFat": 0
+    }
+  ],
+  "totalCalories": 380,
+  "confidence": "high",
+  "notes": "Detalle conciso de la porción y preparación estimada en ${targetLang}"
+}
+
+CRITICAL RULES FOR ACCURACY:
+1. PORTION ESTIMATION: Use standard culinary visual markers (e.g. palm-size protein = 120-160g, fist-size carbs = 150-200g, thumb-size oil/fat = 10-15g). Do not underestimate portions.
+2. MACRO FORMULA CONSISTENCY: Every food item MUST strictly adhere to: (protein * 4) + (carbs * 4) + (fat * 9) ≈ calories (within 10%).
+3. COMPOSITE DISHES: Keep unified dishes (stews, bowls, pasta, salads, sandwiches) as single entries, but note the estimated components in parentheses (e.g. "Arroz con frijoles y aguacate (~200g arroz, ~100g frijol, ~40g aguacate)").
+4. TOTAL CALORIES: "totalCalories" MUST equal the exact sum of the calories of all items in the "foods" array.
+5. LANGUAGE: All food names, descriptions, and "notes" MUST be written in ${targetLang}.`;
 
   try {
     const prepared = prepareImageData(base64Image);

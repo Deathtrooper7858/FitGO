@@ -36,6 +36,12 @@ import { supabase } from '../../services/supabase';
 import { translateExerciseDetails } from '../../services/groq';
 import { useTheme } from '../../hooks/useTheme';
 import { Radius, Spacing } from '../../constants';
+import {
+  EQUIPMENT_NAMES,
+  QUICK_EQUIPMENT_FILTERS,
+  MUSCLE_SEARCH_ALIASES,
+  EQUIPMENT_SEARCH_ALIASES,
+} from '../../constants/exerciseSearch';
 import { useIsPro } from '../../hooks/useIsPro';
 import { useAdStore } from '../../store/adStore';
 import { AdTimerOverlay } from '../../components/AdTimerOverlay';
@@ -75,23 +81,6 @@ const MUSCLE_NAMES: Record<string, { es: string; en: string }> = {
   core: { es: 'Core / Abdomen', en: 'Core / Abs' },
   stretching: { es: 'Estiramientos', en: 'Stretching' },
   yoga: { es: 'Yoga', en: 'Yoga' },
-};
-
-// Equipment translations
-const EQUIPMENT_NAMES: Record<string, { es: string; en: string }> = {
-  barbell: { es: 'Barra', en: 'Barbell' },
-  dumbbell: { es: 'Mancuerna', en: 'Dumbbell' },
-  'body weight': { es: 'Peso Corporal', en: 'Bodyweight' },
-  bodyweight: { es: 'Peso Corporal', en: 'Bodyweight' },
-  cable: { es: 'Polea / Cable', en: 'Cable' },
-  machine: { es: 'Máquina', en: 'Machine' },
-  band: { es: 'Banda Elástica', en: 'Band' },
-  kettlebell: { es: 'Pesa Rusa', en: 'Kettlebell' },
-  other: { es: 'General', en: 'General' },
-  leverage: { es: 'Máquina de Palanca', en: 'Leverage' },
-  rope: { es: 'Cuerda', en: 'Rope' },
-  roller: { es: 'Rodillo', en: 'Roller' },
-  wheel: { es: 'Rueda Abdominal', en: 'Ab Wheel' },
 };
 
 const GROUP_CONFIG = [
@@ -231,6 +220,7 @@ export default function MuscleDirectoryModal() {
   const [translatedData, setTranslatedData] = useState<{ name: string; instructions: string[] } | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedQuickEq, setSelectedQuickEq] = useState<string>('all');
   const [selectedEquipments, setSelectedEquipments] = useState<Record<string, string>>({});
 
   const scrollRef = useRef<ScrollView>(null);
@@ -238,7 +228,61 @@ export default function MuscleDirectoryModal() {
   const isProActually = useIsPro();
   const hasAccess = isProActually || hasPremiumAdAccess('directory');
 
-  // Compute dynamic Body Highlight data based on active selection
+  // Global search & equipment filtering with multi-lingual support
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const isFiltered = q.length > 0 || selectedQuickEq !== 'all';
+    if (!isFiltered) return [];
+
+    return exercisesData
+      .filter(ex => {
+        // 1. Quick equipment filter
+        if (selectedQuickEq !== 'all') {
+          const exEq = (ex.equipments?.[0] || 'other').toLowerCase();
+          if (selectedQuickEq === 'body weight') {
+            if (exEq !== 'body weight' && exEq !== 'bodyweight') return false;
+          } else if (selectedQuickEq === 'machine') {
+            if (exEq !== 'machine' && exEq !== 'leverage') return false;
+          } else if (exEq !== selectedQuickEq) {
+            return false;
+          }
+        }
+
+        if (!q) return true;
+
+        const name = (ex.name || '').toLowerCase();
+        const translatedName = (t(`exerciseNames.${ex.name}`, '') || '').toLowerCase();
+        const bp = (ex.bodyParts?.[0] || '').toLowerCase();
+        const eq = (ex.equipments?.[0] || '').toLowerCase();
+        const tm = (ex.targetMuscles || []).join(' ').toLowerCase();
+
+        // Check equipment translation & aliases (e.g. 'mancuernas', 'poleas', 'barras')
+        const spanishEq = (EQUIPMENT_NAMES[eq]?.es || '').toLowerCase();
+        const matchesEqAlias = Object.entries(EQUIPMENT_SEARCH_ALIASES).some(
+          ([key, aliases]) => eq.includes(key) && aliases.some(alias => alias.includes(q) || q.includes(alias))
+        );
+
+        // Check muscle group aliases (e.g. 'pecho', 'espalda', 'piernas', 'biceps')
+        const group = getExerciseGroup(ex);
+        const matchesMuscleAlias = group && MUSCLE_SEARCH_ALIASES[group]?.some(
+          alias => alias.includes(q) || q.includes(alias)
+        );
+
+        return (
+          name.includes(q) ||
+          translatedName.includes(q) ||
+          bp.includes(q) ||
+          eq.includes(q) ||
+          tm.includes(q) ||
+          spanishEq.includes(q) ||
+          matchesEqAlias ||
+          matchesMuscleAlias
+        );
+      })
+      .slice(0, 80); // Smooth performance with rich results
+  }, [searchQuery, selectedQuickEq, t]);
+
+  // Compute dynamic Body Highlight data based on active selection and search
   const dynamicBodyData = useMemo(() => {
     const slugs = [
       { slug: 'chest', defaultColor: '#FF4D6D' },
@@ -257,6 +301,22 @@ export default function MuscleDirectoryModal() {
       { slug: 'obliques', defaultColor: '#06B6D4' },
     ];
 
+    // If searching, illuminate the muscles active in the search results
+    if (searchQuery.trim().length > 0 && searchResults.length > 0) {
+      const activeGroups = new Set<string>();
+      searchResults.slice(0, 25).forEach(ex => {
+        const g = getExerciseGroup(ex);
+        if (g) activeGroups.add(g);
+      });
+      return slugs.map(item => {
+        const itemGroupId = BASE_SLUG_MAP[item.slug];
+        if (activeGroups.has(itemGroupId)) {
+          return { slug: item.slug, color: item.defaultColor, intensity: 2 };
+        }
+        return { slug: item.slug, color: colors.textMuted || '#64748B', intensity: 0.15 };
+      });
+    }
+
     const activeGroup = selectedMuscleFilter || expandedId;
 
     return slugs.map(item => {
@@ -269,30 +329,7 @@ export default function MuscleDirectoryModal() {
       }
       return { slug: item.slug, color: colors.textMuted || '#64748B', intensity: 0.25 };
     });
-  }, [selectedMuscleFilter, expandedId, colors.textMuted]);
-
-  // Global search filtering
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-
-    return exercisesData
-      .filter(ex => {
-        const name = (ex.name || '').toLowerCase();
-        const translatedName = (t(`exerciseNames.${ex.name}`, '') || '').toLowerCase();
-        const bp = (ex.bodyParts?.[0] || '').toLowerCase();
-        const eq = (ex.equipments?.[0] || '').toLowerCase();
-        const tm = (ex.targetMuscles || []).join(' ').toLowerCase();
-        return (
-          name.includes(q) ||
-          translatedName.includes(q) ||
-          bp.includes(q) ||
-          eq.includes(q) ||
-          tm.includes(q)
-        );
-      })
-      .slice(0, 50); // limit to 50 for smooth render
-  }, [searchQuery, t]);
+  }, [selectedMuscleFilter, expandedId, searchQuery, searchResults, colors.textMuted]);
 
   // Muscle group translation helper - supports all 7 languages
   const getGroupName = (id: string) => {
@@ -525,14 +562,66 @@ export default function MuscleDirectoryModal() {
           )}
         </View>
 
-        {/* If Search is Active: Show Search Results List */}
-        {searchQuery.trim().length > 0 ? (
+        {/* ── Quick Equipment Filters ── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickEqScroll}
+          style={styles.quickEqContainer}
+        >
+          {QUICK_EQUIPMENT_FILTERS.map(filter => {
+            const isSelected = selectedQuickEq === filter.id;
+            const FilterIcon = filter.iconName === 'Dumbbell'
+              ? Dumbbell
+              : filter.iconName === 'Activity'
+              ? Activity
+              : filter.iconName === 'Flame'
+              ? Flame
+              : Sparkles;
+            return (
+              <TouchableOpacity
+                key={filter.id}
+                style={[
+                  styles.quickEqChip,
+                  {
+                    backgroundColor: isSelected ? colors.primary : colors.surfaceAlt + '90',
+                    borderColor: isSelected ? colors.primary : colors.border + '40',
+                  },
+                ]}
+                onPress={() => {
+                  triggerHaptic();
+                  setSelectedQuickEq(prev => (prev === filter.id && filter.id !== 'all' ? 'all' : filter.id));
+                }}
+                activeOpacity={0.7}
+              >
+                <FilterIcon size={12} color={isSelected ? '#FFF' : colors.textSecondary} />
+                <Text
+                  style={[
+                    styles.quickEqChipText,
+                    { color: isSelected ? '#FFF' : colors.textSecondary, fontWeight: isSelected ? '700' : '500' },
+                  ]}
+                >
+                  {filter.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* If Search or Filter is Active: Show Search Results List */}
+        {searchQuery.trim().length > 0 || selectedQuickEq !== 'all' ? (
           <View style={styles.searchResultsContainer}>
             <View style={styles.searchHeaderRow}>
               <Text style={[styles.searchSectionTitle, { color: colors.textSecondary }]}>
                 {searchResults.length} {t('common.results', 'resultados')}
               </Text>
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <TouchableOpacity
+                onPress={() => {
+                  triggerHaptic();
+                  setSearchQuery('');
+                  setSelectedQuickEq('all');
+                }}
+              >
                 <Text style={[styles.clearText, { color: colors.primary }]}>
                   {t('common.clear', 'Limpiar')}
                 </Text>
@@ -1080,9 +1169,11 @@ export default function MuscleDirectoryModal() {
                     source={{
                       uri: selectedExercise.gifUrl?.startsWith('http')
                         ? selectedExercise.gifUrl
-                        : supabase.storage
+                        : selectedExercise.gifUrl
+                        ? supabase.storage
                             .from('excercises')
-                            .getPublicUrl(selectedExercise.gifUrl.split('/').pop() || '').data.publicUrl,
+                            .getPublicUrl((selectedExercise.gifUrl || '').split('/').pop() || '').data.publicUrl
+                        : '',
                     }}
                     style={styles.gifImage}
                     contentFit="contain"
@@ -1248,6 +1339,25 @@ const styles = StyleSheet.create({
   },
   clearSearchBtn: {
     padding: 4,
+  },
+  quickEqContainer: {
+    marginTop: -4,
+  },
+  quickEqScroll: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  quickEqChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  quickEqChipText: {
+    fontSize: 12,
   },
 
   // Search Results

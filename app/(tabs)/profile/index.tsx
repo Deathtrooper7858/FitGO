@@ -876,7 +876,7 @@ export default function ProfileScreen() {
                 <SettingsItem icon={Mail} label={t('about.email', 'Email Oficial')} value="fitgoenterprise@gmail.com" indent onPress={() => Linking.openURL('mailto:fitgoenterprise@gmail.com')} iconColor="#EA4335" />
                 <SettingsItem icon={MessageSquare} label={t('profile.sendFeedback', 'Enviar Sugerencia')} indent onPress={() => Linking.openURL('mailto:fitgoenterprise@gmail.com')} iconColor="#10B981" />
                 <SettingsItem icon={Heart} label={t('about.credits', 'Créditos')} indent onPress={() => showAlert('info', t('about.creditsTitle', 'Créditos'), t('about.creditsMessage', 'Las animaciones (GIFs) del directorio de ejercicios son cortesía de ExerciseDB API.'), () => {}, undefined, t('about.creditsOk', 'Entendido'))} iconColor="#EF4444" />
-                <SettingsItem icon={Info} label={t('about.version', 'Versión')} value="v3.2.4" indent iconColor={colors.textMuted} />
+                <SettingsItem icon={Info} label={t('about.version', 'Versión')} value="v3.5.3" indent iconColor={colors.textMuted} />
               </View>
             )}
           </SettingsSection>

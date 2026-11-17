@@ -13,15 +13,16 @@ export async function generateWorkoutPlan(userProfile: {
   medicationsSupplements?: string[];
   homeWorkout?: boolean;
   homeEquipment?: string;
+  availableMachines?: string;
   intensityMode?: 'standard' | 'express' | 'heavy' | 'recovery';
   focusMuscles?: string[];
   energyMode?: 'low' | 'normal' | 'beast';
 }, language: string = 'en'): Promise<Record<string, { name: string; exercises: { name: string; sets: number; reps: string; rest: string }[] }>> {
   const targetLang = getLang(language);
 
-  const homeWorkoutText = userProfile.homeWorkout 
-    ? `- Workout Environment: Home workout / Calisthenics. MUST use bodyweight exercises${userProfile.homeEquipment ? ` and the following available equipment: ${userProfile.homeEquipment}` : ' and basic household items only'}. NO gym machines.` 
-    : "- Workout Environment: Full Gym access.";
+  const equipmentContext = userProfile.homeWorkout 
+    ? `- Workout Environment: Home workout / Calisthenics. MUST use bodyweight exercises, household objects, and the following specified equipment/items: ${userProfile.homeEquipment || 'Basic household items only'}. NO commercial gym machines unless explicitly specified.` 
+    : `- Workout Environment: Gym / Mixed Training.${userProfile.homeEquipment ? ` Available implements & free weights: ${userProfile.homeEquipment}.` : ''}${userProfile.availableMachines ? ` Specified available gym machines (prioritize incorporating these machines for isolation/compound work): ${userProfile.availableMachines}.` : ' Standard full gym machine & barbell/dumbbell access.'}`;
 
   let intensityText = '';
   switch(userProfile.intensityMode) {
@@ -55,7 +56,7 @@ export async function generateWorkoutPlan(userProfile: {
 - Age: ${userProfile.age ?? 'Unknown'}, Sex: ${userProfile.sex ?? 'Unknown'}, Weight: ${userProfile.weight ?? 'Unknown'}kg, Height: ${userProfile.height ?? 'Unknown'}cm
 - Medical Conditions: ${userProfile.medicalConditions?.join(', ') || 'None'}
 - Medications/Supplements: ${userProfile.medicationsSupplements?.join(', ') || 'None'}
-${homeWorkoutText}
+${equipmentContext}
 ${intensityText}${focusText}${energyText}
 
 The workout plan must be HIGHLY precise and tailored specifically to this user's goals, activity level, and body profile.
@@ -110,6 +111,10 @@ Schema format:
     throw new Error('Failed to parse workout plan from AI. Please try again.');
   }
 
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Failed to parse workout plan from AI. Please try again.');
+  }
+
   // Validate all 7 days are present to prevent truncated plan bugs
   const requiredDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const missingDays = requiredDays.filter(d => !parsed[d]);
@@ -123,8 +128,8 @@ Schema format:
 export async function generateDailyWorkoutPlan(userProfile: any, language: string = 'en', day: string): Promise<any> {
   const targetLang = getLang(language);
   const homeWorkoutText = userProfile.homeWorkout 
-    ? `- Environment: Home / Calisthenics (${userProfile.homeEquipment || 'bodyweight only'}).` 
-    : "- Environment: Full Gym.";
+    ? `- Environment: Home / Calisthenics (${userProfile.homeEquipment || 'bodyweight and household items'}).` 
+    : `- Environment: Gym (${userProfile.availableMachines ? `Available machines: ${userProfile.availableMachines}. ` : ''}${userProfile.homeEquipment ? `Equipment: ${userProfile.homeEquipment}. ` : ''}Full gym access).`;
 
   const prompt = `Create a 1-day workout routine for ${day}:
 - Goal: ${userProfile.goal}

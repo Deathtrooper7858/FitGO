@@ -16,12 +16,48 @@ interface GenerateConfirmModalProps {
   targetCalories?: number;
   isHomeWorkout?: boolean;
   homeEquipment?: string;
+  availableMachines?: string;
   profile?: any;
   premiumColor?: string;
   isPremiumCustom?: boolean;
 }
 
-export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods, onCancel, mode, availableFoods, targetCalories, isHomeWorkout, homeEquipment, profile, premiumColor, isPremiumCustom }: GenerateConfirmModalProps) {
+const FOOD_DISPLAY_NAMES: Record<string, string> = {
+  chicken: 'Pollo',
+  beef: 'Carne de res',
+  fish: 'Pescado',
+  pork: 'Cerdo',
+  eggs: 'Huevos',
+  turkey: 'Pavo',
+  tuna: 'Atún',
+  salmon: 'Salmón',
+  shrimp: 'Camarones',
+  tofu: 'Tofu',
+  rice: 'Arroz',
+  oats: 'Avena',
+  potatoes: 'Papas',
+  sweet_potatoes: 'Batata',
+  bread: 'Pan integral',
+  pasta: 'Pasta',
+  quinoa: 'Quinoa',
+  beans: 'Frijoles',
+  lentils: 'Lentejas',
+  olive_oil: 'Aceite de oliva',
+  avocado: 'Aguacate',
+  nuts: 'Frutos secos',
+  peanut_butter: 'Crema de maní',
+  cheese: 'Queso',
+  milk: 'Leche',
+  yogurt: 'Yogur griego',
+  broccoli: 'Brócoli',
+  spinach: 'Espinacas',
+  tomato: 'Tomate',
+  banana: 'Plátano',
+  apple: 'Manzana',
+  berries: 'Frutos rojos',
+};
+
+export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods, onCancel, mode, availableFoods, targetCalories, isHomeWorkout, homeEquipment, availableMachines, profile, premiumColor, isPremiumCustom }: GenerateConfirmModalProps) {
   const { t } = useTranslation();
   const colors = useTheme();
 
@@ -93,7 +129,7 @@ export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods
                 </View>
                 {hasFoods ? (
                   <Text style={[gcm.foodsList, { color: colors.textSecondary }]} numberOfLines={3}>
-                    {availableFoods!.slice(0, 8).join(', ')}{availableFoods!.length > 8 ? ` +${availableFoods!.length - 8} más` : ''}
+                    {availableFoods!.map(f => FOOD_DISPLAY_NAMES[f.toLowerCase()] || f).slice(0, 10).join(', ')}{availableFoods!.length > 10 ? ` +${availableFoods!.length - 10} más` : ''}
                   </Text>
                 ) : (
                   <Text style={[gcm.foodsEmpty, { color: colors.textMuted }]}>
@@ -140,6 +176,19 @@ export default function GenerateConfirmModal({ visible, onConfirm, onChangeFoods
                   )}
                 </View>
               )}
+              {availableMachines ? (
+                <View style={[gcm.foodsBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 8 }]}>
+                  <View style={gcm.foodsHeader}>
+                    <Activity size={15} color={colors.primary} />
+                    <Text style={[gcm.foodsTitle, { color: colors.textPrimary }]}>
+                      {t('planner.confirmMachinesLabel', 'Máquinas de gimnasio seleccionadas')}
+                    </Text>
+                  </View>
+                  <Text style={[gcm.foodsList, { color: colors.textSecondary }]} numberOfLines={3}>
+                    {availableMachines}
+                  </Text>
+                </View>
+              ) : null}
               <View style={[gcm.foodsBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 12 }]}>
                 <Text style={[gcm.foodsTitle, { color: colors.textPrimary, marginBottom: 8 }]}>{t('planner.workoutMode', 'Modo de Entrenamiento')}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

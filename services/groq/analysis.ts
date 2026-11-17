@@ -145,7 +145,20 @@ export async function parseVoiceLog(text: string, language: string = 'en'): Prom
   sugar?: number; fiber?: number; sodium?: number; iron?: number; calcium?: number; saturatedFat?: number; transFat?: number;
 }[]> {
   const targetLang = getLang(language);
-  const prompt = `You are an expert nutritionist. Extract food items and portions from: "${text}".
+  const prompt = `You are a clinical sports nutritionist AI. Parse and extract all food items and portions from: "${text}".
+Convert colloquial, household and conversational measurements into exact metric grams:
+- "1 huevo" / "dos huevos" -> 50-60g each (100-120g for two)
+- "1 vaso de leche/jugo" -> 250g / 250ml
+- "1 taza de arroz/avena cocida" -> ~180-200g
+- "1 taza de verduras/hojas" -> ~80-100g
+- "1 cucharada de aceite/mantequilla" -> ~14-15g
+- "1 cucharadita" -> ~5g
+- "1 lata de atún" -> ~120g drained
+- "1 pechuga / filete" -> ~150-180g
+- "1 rebanada / tajada de pan" -> ~30-35g
+- "1 puñado de frutos secos" -> ~30g
+- "1 plato / porción estándar" -> realistic composite portion (~350-450g)
+
 Return ONLY a JSON object with this structure:
 {
   "items": [
@@ -156,23 +169,27 @@ Return ONLY a JSON object with this structure:
       "protein": 15, 
       "carbs": 20, 
       "fat": 8, 
-      "sugar": 5, 
+      "sugar": 4, 
       "fiber": 3, 
-      "sodium": 300, 
+      "sodium": 280, 
       "iron": 1.2, 
-      "calcium": 150, 
+      "calcium": 120, 
       "saturatedFat": 2, 
       "transFat": 0 
     }
   ]
 }
-Important: Group multiple units (e.g. "2 eggs") into one entry. DO NOT split mixed dishes (like salads, sandwiches, stews) into individual ingredients; keep them as a single unified food item. Be accurate with nutrition data. Use ${targetLang} for names.`;
+
+CRITICAL RULES:
+1. FORMULA CONSISTENCY: (protein * 4) + (carbs * 4) + (fat * 9) MUST equal calories within ±10%.
+2. UNIFIED DISHES: Keep composite dishes (e.g. "ensalada césar", "arroz con pollo", "tacos", "burrito", "hamburguesa") as single unified items with total realistic macros, rather than breaking them down into basic raw veggies/grains.
+3. Accurate metric weights and language in ${targetLang}.`;
 
   try {
     const data = await fetchGroq({
       model: FAST_MODEL,
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 800,
+      max_tokens: 1000,
       temperature: 0.1,
     });
 
@@ -208,25 +225,45 @@ Important: Group multiple units (e.g. "2 eggs") into one entry. DO NOT split mix
   }
 }
 // ─── Estimate Activity Calories ───────────────────────────────────────────────
-export async function estimateActivityCalories(description: string, duration: number, language: string = 'en'): Promise<number> {
+export async function estimateActivityCalories(
+  description: string,
+  duration: number,
+  language: string = 'en',
+  userContext?: { weightKg?: number; sex?: string; intensity?: 'light' | 'moderate' | 'high' }
+): Promise<number> {
   const targetLang = getLang(language);
+  const weight = userContext?.weightKg && userContext.weightKg > 20 && userContext.weightKg < 300 
+    ? Math.round(userContext.weightKg) 
+    : 70;
 
-  const prompt = `You are a fitness expert. Estimate the total calories burned for this activity: "${description}" for a duration of ${duration} minutes. 
-Provide a realistic estimate based on standard MET values for a person of average weight (70kg/154lbs).
+  const prompt = `You are a sports physiologist and exercise science expert.
+Calculate the exact calories burned for the following physical activity:
+- Activity Description: "${description}"
+- Duration: ${duration} minutes
+- User Body Weight: ${weight} kg
+- Sex: ${userContext?.sex || 'Unspecified'}
+- Target Intensity: ${userContext?.intensity || 'Auto-detect from description'}
 
-Return ONLY a valid JSON object. Structure:
+CALCULATION METHOD:
+1. Identify the closest specific activity in the 2024 Compendium of Physical Activities to determine the exact MET (Metabolic Equivalent of Task) value.
+2. Calculate energy expenditure using the gold-standard formula:
+   Calories = MET * ${weight} * (${duration} / 60)
+3. Factor in intensity cues from the description (e.g., "sprint", "ligero", "cuesta arriba", "pesado", "intenso").
+
+Return ONLY a valid JSON object matching this schema:
 {
-  "calories": 250,
-  "reasoning": "Brief explanation in ${targetLang}"
+  "calories": 285,
+  "met": 8.0,
+  "reasoning": "Explicación breve del cálculo en ${targetLang}"
 }
 
-Important: Return ONLY the JSON.`;
+Return ONLY the JSON object. Do not include markdown or outside commentary.`;
 
   const data = await fetchGroq({
     model: CHAT_MODEL,
     messages: [{ role: 'user', content: prompt }],
-    max_tokens: 300,
-    temperature: 0.2,
+    max_tokens: 350,
+    temperature: 0.1,
   });
 
   let content = (data.choices[0]?.message?.content ?? '').trim();

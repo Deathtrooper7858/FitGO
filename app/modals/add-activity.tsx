@@ -18,7 +18,7 @@ import {
   X, Search, Mic, Square, Flame, Clock, Sparkles, Plus, Minus, Check, ArrowLeft, Lock, ChevronRight
 } from 'lucide-react-native';
 import { useTheme } from '../../hooks/useTheme';
-import { useNutritionStore, useSettingsStore } from '../../store';
+import { useNutritionStore, useSettingsStore, useAuthStore } from '../../store';
 import { useIsPro } from '../../hooks/useIsPro';
 
 import { transcribeAudio, estimateActivityCalories } from '../../services/groq';
@@ -76,7 +76,15 @@ export default function AddActivityModal() {
   const updateActivityLog = useNutritionStore(s => s.updateActivityLog);
   const activityLogs = useNutritionStore(s => s.activityLogs);
   const selectedDate = useNutritionStore(s => s.selectedDate);
+  const profile = useAuthStore(s => s.profile);
   const isProActually = useIsPro();
+
+  // Compute user weight in kg for gold-standard MET calorie precision
+  const userWeightKg = useMemo(() => {
+    if (!profile?.weight) return 70;
+    const w = Number(profile.weight);
+    return isNaN(w) || w <= 0 ? 70 : w;
+  }, [profile?.weight]);
 
   // If an `id` param was passed, we are editing an existing log entry
   const editingAct = id ? activityLogs.find(a => a.id === id) : null;
@@ -194,7 +202,10 @@ export default function AddActivityModal() {
         ? (parseFloat(duration) || 0) * 60
         : (parseFloat(duration) || 0);
 
-      const est = await estimateActivityCalories(text, mins, language);
+      const est = await estimateActivityCalories(text, mins, language, {
+        weightKg: userWeightKg,
+        sex: profile?.sex,
+      });
       if (est > 0) {
         setAiKcal(est);
       } else {
@@ -232,7 +243,10 @@ export default function AddActivityModal() {
       const mins = unit === 'hours'
         ? (parseFloat(duration) || 0) * 60
         : (parseFloat(duration) || 0);
-      const est = await estimateActivityCalories(customName, mins, language);
+      const est = await estimateActivityCalories(customName, mins, language, {
+        weightKg: userWeightKg,
+        sex: profile?.sex,
+      });
       if (est > 0) {
         setAiKcal(est);
       } else {
