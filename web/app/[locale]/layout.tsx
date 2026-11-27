@@ -44,7 +44,7 @@ const jsonLdSchema = {
       "@type": "Organization",
       "name": "FitGO",
       "url": siteUrl,
-      "logo": `${siteUrl}/icon-192.svg`,
+      "logo": `${siteUrl}/icon-192.png`,
       "sameAs": [
         "https://www.instagram.com/fitgoapp",
         "https://www.tiktok.com/@fitgoapp"

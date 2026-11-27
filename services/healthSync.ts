@@ -1,8 +1,15 @@
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { getLocalDateString } from '../utils/date';
 import { useSyncStore } from '../store/syncStore';
 import { supabase } from './supabase';
+
+const StepCounterModule = NativeModules.StepCounterModule as
+  | {
+      isAvailable: () => Promise<boolean>;
+      getTodaySteps: () => Promise<number>;
+    }
+  | undefined;
 
 export interface HealthSyncStatus {
   isAvailable: boolean;
@@ -17,6 +24,10 @@ export interface HealthSyncStatus {
  */
 export async function isPedometerAvailable(): Promise<boolean> {
   try {
+    if (Platform.OS === 'android' && StepCounterModule?.isAvailable) {
+      const nativeAvail = await StepCounterModule.isAvailable();
+      if (nativeAvail) return true;
+    }
     return await Pedometer.isAvailableAsync();
   } catch {
     return false;
@@ -28,6 +39,25 @@ export async function isPedometerAvailable(): Promise<boolean> {
  */
 export async function requestPedometerPermission(): Promise<boolean> {
   try {
+    if (Platform.OS === 'android') {
+      if (typeof Platform.Version === 'number' && Platform.Version >= 29) {
+        const already = await PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.ACTIVITY_RECOGNITION
+        );
+        if (!already) {
+          const result = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.ACTIVITY_RECOGNITION
+          );
+          if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+            return false;
+          }
+        }
+      }
+      if (StepCounterModule?.isAvailable && (await StepCounterModule.isAvailable())) {
+        return true;
+      }
+    }
+
     const isAvail = await Pedometer.isAvailableAsync();
     if (!isAvail) return false;
     const { granted } = await Pedometer.requestPermissionsAsync();
@@ -39,16 +69,20 @@ export async function requestPedometerPermission(): Promise<boolean> {
 
 /**
  * Fetches step count for today (00:00 to now) from device pedometer sensors.
+ * - Android: uses native hardware Sensor.TYPE_STEP_COUNTER (counts even when app is closed).
+ * - iOS: uses CoreMotion CMPedometer.getStepCountAsync (counts even when app is closed).
  */
 export async function fetchTodayPedometerSteps(): Promise<number> {
   try {
-    const isAvail = await Pedometer.isAvailableAsync();
-    if (!isAvail) return 0;
+    const hasPerm = await requestPedometerPermission();
+    if (!hasPerm) return 0;
 
-    const { granted } = await Pedometer.getPermissionsAsync();
-    if (!granted) {
-      const req = await Pedometer.requestPermissionsAsync();
-      if (!req.granted) return 0;
+    if (Platform.OS === 'android') {
+      if (StepCounterModule?.getTodaySteps) {
+        const steps = await StepCounterModule.getTodaySteps();
+        return Math.max(0, Number(steps) || 0);
+      }
+      return 0;
     }
 
     const end = new Date();
@@ -198,5 +232,58 @@ export function setupForegroundHealthSync(onForegroundSteps: (steps: number) => 
 
   return () => {
     subscription.remove();
+  };
+}
+
+/**
+ * Starts automatic step tracking from the moment the app opens:
+ * 1. Requests permission automatically if needed.
+ * 2. Reads today's accumulated steps (including steps taken while app was closed).
+ * 3. Subscribes to live foreground step updates and AppState foreground transitions.
+ */
+export function initAutoStepTracking(onStepsUpdate: (steps: number, todayStr: string) => void): () => void {
+  let mounted = true;
+  let watchSub: { remove?: () => void } | null = null;
+  let baseSteps = 0;
+
+  const syncFromSensors = async () => {
+    const todayStr = getLocalDateString(new Date());
+    const todaySteps = await fetchTodayPedometerSteps();
+    if (!mounted) return;
+    baseSteps = todaySteps;
+    if (todaySteps > 0) {
+      onStepsUpdate(todaySteps, todayStr);
+    }
+  };
+
+  void (async () => {
+    try {
+      await syncFromSensors();
+      if (!mounted) return;
+      const avail = await Pedometer.isAvailableAsync().catch(() => false);
+      if (!avail || !mounted) return;
+      watchSub = Pedometer.watchStepCount((res) => {
+        if (!mounted) return;
+        const delta = Math.max(0, res?.steps || 0);
+        const todayStr = getLocalDateString(new Date());
+        onStepsUpdate(baseSteps + delta, todayStr);
+      });
+    } catch (e) {
+      console.warn('[HealthSync] Auto step tracking init warning:', e);
+    }
+  })();
+
+  const cleanupFg = setupForegroundHealthSync((fgSteps) => {
+    if (!mounted) return;
+    baseSteps = Math.max(baseSteps, fgSteps);
+    onStepsUpdate(baseSteps, getLocalDateString(new Date()));
+  });
+
+  return () => {
+    mounted = false;
+    try {
+      watchSub?.remove?.();
+    } catch {}
+    cleanupFg();
   };
 }

@@ -67,10 +67,6 @@ function MealPlanView({
 
   return (
     <>
-      <View style={{ marginBottom: 14 }}>
-        <WeekAnalysis analysis={analysis} analyzing={analyzing} onAnalyze={onWeeklyAnalysis} />
-      </View>
-
       {meals.length > 0 && (
         <View style={mv.summaryContainer}>
           {/* Main Calorie Dashboard Card */}
@@ -188,6 +184,16 @@ function MealPlanView({
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </TouchableOpacity>
+
+          <View style={{ marginTop: 10 }}>
+            <WeekAnalysis analysis={analysis} analyzing={analyzing} onAnalyze={onWeeklyAnalysis} />
+          </View>
+        </View>
+      )}
+
+      {meals.length === 0 && (
+        <View style={{ marginBottom: 14 }}>
+          <WeekAnalysis analysis={analysis} analyzing={analyzing} onAnalyze={onWeeklyAnalysis} />
         </View>
       )}
 

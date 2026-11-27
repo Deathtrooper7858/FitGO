@@ -34,7 +34,7 @@ import { SocialBadge } from '../../../components/tracker/SocialBadge';
 import { AppGuideBanner } from '../../../components/tracker/AppGuideBanner';
 import { AppModeModal } from '../../../components/profile/AppModeModal';
 import { useIsPro } from '../../../hooks/useIsPro';
-import { calculateDynamicWaterRecommendation, setupForegroundHealthSync } from '../../../services/healthSync';
+import { calculateDynamicWaterRecommendation, fetchTodayPedometerSteps, setupForegroundHealthSync } from '../../../services/healthSync';
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
@@ -163,12 +163,16 @@ export default function TrackerScreen() {
     let sub: any = null, mounted = true;
     (async () => {
       try {
-        if (!(await Pedometer.isAvailableAsync())) return;
-        const perm = await Pedometer.requestPermissionsAsync();
-        if (!perm.granted) return;
-        const end = new Date(), start = new Date(); start.setHours(0, 0, 0, 0);
-        try { const r = await Pedometer.getStepCountAsync(start, end); if (r && mounted) setHistoricalSteps(r.steps); } catch {}
-        sub = Pedometer.watchStepCount(r => { if (mounted) setLiveSteps(r.steps); });
+        const todaySteps = await fetchTodayPedometerSteps();
+        if (mounted && todaySteps > 0) {
+          setHistoricalSteps(todaySteps);
+        }
+        if (await Pedometer.isAvailableAsync()) {
+          const perm = await Pedometer.getPermissionsAsync();
+          if (perm.granted && mounted) {
+            sub = Pedometer.watchStepCount(r => { if (mounted) setLiveSteps(r.steps); });
+          }
+        }
       } catch {}
     })();
 

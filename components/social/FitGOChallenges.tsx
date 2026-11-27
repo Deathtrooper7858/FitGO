@@ -16,6 +16,8 @@ import { Radius } from '../../constants';
 import { GlassCard } from '../../components/GlassCard';
 import { useSocialStore, useAuthStore, useSettingsStore, useNutritionStore } from '../../store';
 import { generateSocialChallenge } from '../../services/groq';
+import { estimateCaloriesFromSteps } from '../../services/healthSync';
+import { supabase } from '../../services/supabase';
 import { getLocalDateString } from '../../utils/date';
 import { getNameStyle } from '../../utils/styles';
 
@@ -42,7 +44,6 @@ export default function FitGOChallenges() {
 
   // Nutrition Store for real-time progression
   const dailySteps = useNutritionStore(s => s.dailySteps);
-  const todayLogs = useNutritionStore(s => s.todayLogs);
   const activityLogs = useNutritionStore(s => s.activityLogs);
 
   // Filter state: 'active' | 'completed' | 'all'
@@ -90,10 +91,12 @@ export default function FitGOChallenges() {
   const todayStr = useMemo(() => getLocalDateString(new Date()), []);
   const todayStepsCount = dailySteps?.[todayStr] || 0;
   const todayCaloriesBurned = useMemo(() => {
-    const actCalories = activityLogs.filter(a => a.loggedAt && a.loggedAt.startsWith(todayStr)).reduce((acc, a) => acc + (a.calories || 0), 0);
-    const mealCalories = todayLogs.filter(l => l.loggedAt && l.loggedAt.startsWith(todayStr)).reduce((acc, l) => acc + (l.calories || 0), 0);
-    return actCalories > 0 ? actCalories : mealCalories;
-  }, [activityLogs, todayLogs, todayStr]);
+    const actCalories = activityLogs
+      .filter(a => a.loggedAt && a.loggedAt.startsWith(todayStr))
+      .reduce((acc, a) => acc + (a.calories || 0), 0);
+    const stepCalories = estimateCaloriesFromSteps(todayStepsCount, profile?.weight);
+    return actCalories + stepCalories;
+  }, [activityLogs, todayStr, todayStepsCount, profile?.weight]);
 
   // Multi-day aggregated progress calculation
   const getChallengeProgress = React.useCallback((challenge: any) => {
@@ -835,8 +838,41 @@ export default function FitGOChallenges() {
                       </View>
                     </View>
 
-                    {/* Action button if not yet completed */}
-                    {!myCompleted && !globalCompleted && (
+                    {/* Action button if pending invitation or not yet completed */}
+                    {challenge.my_status === 'pending' && challenge.creator_id !== profile?.id && !globalCompleted ? (
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <TouchableOpacity
+                          style={[s.completeActionBtn, { flex: 1, backgroundColor: primaryColor }]}
+                          onPress={async () => {
+                            if (!profile?.id) return;
+                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                            await supabase
+                              .from('challenge_participants')
+                              .update({ status: 'accepted' })
+                              .eq('challenge_id', challenge.id)
+                              .eq('user_id', profile.id);
+                            await fetchChallenges(profile.id);
+                          }}
+                          activeOpacity={0.85}
+                        >
+                          <Check size={16} color="#fff" strokeWidth={2.5} />
+                          <Text style={[s.completeActionText, { color: '#fff' }]}>
+                            {t('social.challenges.acceptChallenge', 'Aceptar Reto')}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[s.completeActionBtn, { paddingHorizontal: 16, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border + '40' }]}
+                          onPress={() => {
+                            if (!profile?.id) return;
+                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                            surrenderChallenge(challenge.id, profile.id);
+                          }}
+                          activeOpacity={0.85}
+                        >
+                          <X size={16} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                      </View>
+                    ) : !myCompleted && !globalCompleted && (
                       <TouchableOpacity
                         style={[
                           s.completeActionBtn,

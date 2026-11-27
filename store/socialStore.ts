@@ -617,7 +617,7 @@ export const useSocialStore = create<SocialState>((set, get) => ({
         const participants = participantIds.map(uid => ({
           challenge_id: data.id,
           user_id: uid,
-          status: 'pending'
+          status: uid === challenge.creator_id ? 'accepted' : 'pending'
         }));
         await supabase.from('challenge_participants').insert(participants);
       }
@@ -672,9 +672,12 @@ export const useSocialStore = create<SocialState>((set, get) => ({
       if (data?.completed && data?.reward_points > 0) {
         const leagueStore = useLeagueStore.getState();
         leagueStore.showReward(data.reward_points);
+        void leagueStore.fetchMySquad(userId);
+        void leagueStore.fetchTopSquads();
+        void get().fetchGlobalRanking(true);
       }
 
-      get().fetchChallenges(userId); // refresh
+      await get().fetchChallenges(userId); // refresh
     } catch (err) {
       console.warn('[SocialStore] Error completing challenge:', err);
     }

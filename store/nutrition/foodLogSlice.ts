@@ -402,9 +402,10 @@ export function createFoodLogSlice(set: any, get: any): FoodLogSlice {
         const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const startDate = getLocalDateString(thirtyDaysAgo);
         
-        const [foodRes, actRes] = await Promise.all([
+        const [foodRes, actRes, metricsRes] = await Promise.all([
           supabase.from('food_logs').select('*').eq('user_id', userId).gte('logged_at', startDate),
-          supabase.from('activity_logs').select('*').eq('user_id', userId).gte('logged_at', startDate)
+          supabase.from('activity_logs').select('*').eq('user_id', userId).gte('logged_at', startDate),
+          supabase.from('daily_metrics').select('date, steps, water_ml').eq('user_id', userId).gte('date', startDate)
         ]);
         
         if (foodRes.error) throw foodRes.error;
@@ -412,8 +413,9 @@ export function createFoodLogSlice(set: any, get: any): FoodLogSlice {
 
         const data = foodRes.data || [];
         const actData = actRes.data || [];
+        const metricsData = metricsRes.data || [];
 
-        if (data || actData) {
+        if (data || actData || metricsData) {
           const formattedLogs = data.map(mapSupabaseRowToFoodLog);
           set((s: any) => {
             const remoteMap = new Map(formattedLogs.map((l: any) => [l.id, l]));
@@ -422,12 +424,27 @@ export function createFoodLogSlice(set: any, get: any): FoodLogSlice {
             return { todayLogs: Array.from(merged.values()) };
           });
           const historyActiveDays: Record<string, boolean> = {};
-          data.forEach((log: any) => { historyActiveDays[log.logged_at.split('T')[0]] = true; });
-          actData.forEach((log: any) => { historyActiveDays[log.logged_at.split('T')[0]] = true; });
+          data.forEach((log: any) => {
+            const d = log.logged_at ? getLocalDateString(new Date(log.logged_at)) : null;
+            if (d) historyActiveDays[d] = true;
+          });
+          actData.forEach((log: any) => {
+            const d = log.logged_at ? getLocalDateString(new Date(log.logged_at)) : null;
+            if (d) historyActiveDays[d] = true;
+          });
+          metricsData.forEach((m: any) => {
+            if (m.date && ((m.steps || 0) > 0 || (m.water_ml || 0) > 0)) {
+              historyActiveDays[m.date] = true;
+            }
+          });
+          let computedStreak = 0;
           set((s: any) => {
             const mergedDays = { ...s.activeDays, ...historyActiveDays };
-            return { activeDays: mergedDays, plannedDays: Object.keys(mergedDays).length, streakDays: memoRecalculateStreak(mergedDays) };
+            computedStreak = memoRecalculateStreak(mergedDays);
+            return { activeDays: mergedDays, plannedDays: Object.keys(mergedDays).length, streakDays: computedStreak };
           });
+          useLeagueStore.setState({ myStreak: computedStreak });
+          void supabase.from('users').update({ current_streak: computedStreak }).eq('id', userId);
         }
       } catch (err) { console.error('[NutritionStore] fetchHistory error:', err); }
       finally { _fetchHistoryInProgress.delete(userId); }

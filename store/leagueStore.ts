@@ -582,8 +582,15 @@ export const useLeagueStore = create<LeagueStore>()(
         }
       }
 
-      // Refresh leaderboard so members list is up-to-date
+      // Refresh leaderboard & global ranking so members and rankings are up-to-date
       await get().fetchMySquad(userId);
+      await get().fetchTopSquads();
+      try {
+        // Lazy require to avoid circular import between leagueStore and socialStore
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { useSocialStore } = require('./socialStore');
+        void useSocialStore.getState().fetchGlobalRanking(true);
+      } catch {}
     })();
   },
 

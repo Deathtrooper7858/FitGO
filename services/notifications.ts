@@ -196,21 +196,23 @@ export async function scheduleReminder(reminder: Reminder): Promise<string | und
 
     // If no specific days or all 7 days are selected, trigger daily.
     if (!reminder.days || reminder.days.length === 0 || reminder.days.length === 7) {
+      const trigger: any = {
+        type: notif.SchedulableTriggerInputTypes?.DAILY ?? 'daily',
+        hour,
+        minute,
+      };
+      if (Platform.OS === 'android') trigger.channelId = channelId;
+
       const id = await notif.scheduleNotificationAsync({
         content: {
           title: reminder.title,
           body: reminder.body,
           sound: 'default',
           vibrate: CHANNELS[channelId as ChannelKey]?.vibrationPattern || [0, 250, 250, 250],
-          channelId,
-          color: '#7C5CFC',
+          ...(Platform.OS === 'android' ? { channelId, color: '#7C5CFC' } : {}),
+          data: { type: reminder.type, reminderId: reminder.id },
         },
-        trigger: {
-          type: 'daily',
-          hour,
-          minute,
-          channelId,
-        },
+        trigger,
       });
       return id;
     }
@@ -220,22 +222,24 @@ export async function scheduleReminder(reminder: Reminder): Promise<string | und
     for (const day of reminder.days) {
       // 0 (Sunday) -> 1, 6 (Saturday) -> 7 for expo-notifications
       const expoWeekday = day + 1;
+      const trigger: any = {
+        type: notif.SchedulableTriggerInputTypes?.WEEKLY ?? 'weekly',
+        weekday: expoWeekday,
+        hour,
+        minute,
+      };
+      if (Platform.OS === 'android') trigger.channelId = channelId;
+
       const id = await notif.scheduleNotificationAsync({
         content: {
           title: reminder.title,
           body: reminder.body,
           sound: 'default',
           vibrate: CHANNELS[channelId as ChannelKey]?.vibrationPattern || [0, 250, 250, 250],
-          channelId,
-          color: '#7C5CFC',
+          ...(Platform.OS === 'android' ? { channelId, color: '#7C5CFC' } : {}),
+          data: { type: reminder.type, reminderId: reminder.id },
         },
-        trigger: {
-          type: 'weekly',
-          weekday: expoWeekday,
-          hour,
-          minute,
-          channelId,
-        },
+        trigger,
       });
       if (id) {
         ids.push(id);

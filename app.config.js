@@ -99,10 +99,17 @@ const withR8Optimization = (expoConfig) => {
 module.exports = ({ config }) => {
   const variant = (process.env.APP_VARIANT || 'development').trim();
 
+  const isWebExport = process.env.EXPO_EXPORT_WEB === '1';
+
   const finalConfig = {
     ...config,
     name: 'FitGO',
     scheme: 'fitgo',
+    experiments: {
+      ...(config.experiments || {}),
+      typedRoutes: true,
+      ...(isWebExport ? { baseUrl: '/fitgo' } : { baseUrl: undefined }),
+    },
     ios: {
       ...config.ios,
       bundleIdentifier: 'com.fitgo.app',

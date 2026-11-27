@@ -8,6 +8,17 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import Reanimated, {
+  FadeInLeft,
+  FadeInRight,
+  FadeInUp,
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  withDelay,
+} from 'react-native-reanimated';
 import {
   ArrowLeft, Send, Mic, Play, Pause, X,
   Check, CheckCheck, Plus
@@ -304,6 +315,37 @@ const vStyles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+function TypingDot({ color, delayMs }: { color: string; delayMs: number }) {
+  const translateY = useSharedValue(0);
+  const opacity = useSharedValue(0.4);
+
+  useEffect(() => {
+    translateY.value = withDelay(
+      delayMs,
+      withRepeat(
+        withSequence(withTiming(-4, { duration: 280 }), withTiming(0, { duration: 280 })),
+        -1,
+        true
+      )
+    );
+    opacity.value = withDelay(
+      delayMs,
+      withRepeat(
+        withSequence(withTiming(1, { duration: 280 }), withTiming(0.35, { duration: 280 })),
+        -1,
+        true
+      )
+    );
+  }, [delayMs, translateY, opacity]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+    opacity: opacity.value,
+  }));
+
+  return <Reanimated.View style={[styles.typingDot, { backgroundColor: color }, animStyle]} />;
+}
 
 // ── Chat Screen Error Boundary ──────────────────────────────────────────────
 class ChatErrorBoundary extends React.Component<
@@ -859,7 +901,8 @@ function ChatModalContent() {
                       </View>
                     ) : null}
 
-                    <View
+                    <Reanimated.View
+                      entering={(isMine ? FadeInRight : FadeInLeft).duration(220).springify().damping(18)}
                       style={[
                         styles.messageWrapper,
                         isMine ? styles.myMessageWrapper : styles.theirMessageWrapper,
@@ -958,20 +1001,20 @@ function ChatModalContent() {
                           </View>
                         </LinearGradient>
                       )}
-                    </View>
+                    </Reanimated.View>
                   </React.Fragment>
                 );
               })
             )}
 
             {isFriendTyping && (
-              <View style={styles.typingContainer}>
+              <Reanimated.View entering={FadeInUp.duration(180)} style={styles.typingContainer}>
                 <View style={[styles.messageBubble, styles.theirBubble, { backgroundColor: colors.surfaceAlt || '#1E293B', flexDirection: 'row', gap: 5, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' }]}>
-                  <View style={[styles.typingDot, { backgroundColor: primaryColor }]} />
-                  <View style={[styles.typingDot, { backgroundColor: primaryColor, opacity: 0.65 }]} />
-                  <View style={[styles.typingDot, { backgroundColor: primaryColor, opacity: 0.35 }]} />
+                  <TypingDot color={primaryColor} delayMs={0} />
+                  <TypingDot color={primaryColor} delayMs={140} />
+                  <TypingDot color={primaryColor} delayMs={280} />
                 </View>
-              </View>
+              </Reanimated.View>
             )}
           </ScrollView>
 

@@ -126,6 +126,7 @@ export default function PlannerScreen() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [exerciseMetrics, setExerciseMetrics] = useState<Record<number, { weight: string; rpe: string }>>({});
   const [isHomeWorkout, setIsHomeWorkout] = useState(false);
+  const [showWorkoutConfig, setShowWorkoutConfig] = useState(false);
   const [homeEquipment, setHomeEquipment] = useState('');
   const [availableMachines, setAvailableMachines] = useState('');
   const [expandedEqCategory, setExpandedEqCategory] = useState<string | null>(null);
@@ -1151,81 +1152,114 @@ export default function PlannerScreen() {
             )}
           </View>
 
-          {/* Workouts Energy Level Selector */}
+          {/* Workouts Config Collapsible Header (auto-collapsed when routine exists) */}
           {mode === 'workouts' && (
-            <View style={s.energyContainer}>
-              <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
-                {t('planner.howFeelToday', '¿Cómo te sientes hoy?')}
-              </Text>
-              <View style={s.energyCardsRow}>
-                {energyOptions.map(e => {
-                  const isE = energyMode === e.key;
-                  return (
-                    <TouchableOpacity
-                      key={e.key}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        setEnergyMode(e.key as any);
-                        Haptics.impactAsync(
-                          e.key === 'low'
-                            ? Haptics.ImpactFeedbackStyle.Light
-                            : e.key === 'beast'
-                            ? Haptics.ImpactFeedbackStyle.Heavy
-                            : Haptics.ImpactFeedbackStyle.Medium
+            <View style={{ marginBottom: 12 }}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowWorkoutConfig(v => !v);
+                }}
+                style={[
+                  s.dayStatusCard,
+                  {
+                    backgroundColor: colors.surfaceAlt + '70',
+                    borderColor: colors.border,
+                    marginBottom: (showWorkoutConfig || !hasCurrentDayPlan) ? 10 : 0,
+                  },
+                ]}
+              >
+                <View style={s.dayStatusLeft}>
+                  <Activity size={15} color={colors.primary} />
+                  <Text style={[s.dayStatusText, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {t('planner.workoutConfig', 'Energía y Equipo')}:{' '}
+                    <Text style={{ color: colors.primary, fontWeight: '800' }}>
+                      {energyMode === 'low' ? 'Suave' : energyMode === 'beast' ? 'Intenso' : 'Normal'} · {isHomeWorkout ? 'Casa' : 'Gym'}
+                    </Text>
+                  </Text>
+                </View>
+                {(showWorkoutConfig || !hasCurrentDayPlan) ? (
+                  <ChevronUp size={16} color={colors.textSecondary} />
+                ) : (
+                  <ChevronDown size={16} color={colors.textSecondary} />
+                )}
+              </TouchableOpacity>
+
+              {(showWorkoutConfig || !hasCurrentDayPlan) && (
+                <>
+                  {/* Workouts Energy Level Selector */}
+                  <View style={s.energyContainer}>
+                    <Text style={[s.sectionTitle, { color: colors.textSecondary }]}>
+                      {t('planner.howFeelToday', '¿Cómo te sientes hoy?')}
+                    </Text>
+                    <View style={s.energyCardsRow}>
+                      {energyOptions.map(e => {
+                        const isE = energyMode === e.key;
+                        return (
+                          <TouchableOpacity
+                            key={e.key}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setEnergyMode(e.key as any);
+                              Haptics.impactAsync(
+                                e.key === 'low'
+                                  ? Haptics.ImpactFeedbackStyle.Light
+                                  : e.key === 'beast'
+                                  ? Haptics.ImpactFeedbackStyle.Heavy
+                                  : Haptics.ImpactFeedbackStyle.Medium
+                              );
+                            }}
+                            style={[
+                              s.energyCard,
+                              {
+                                backgroundColor: isE ? e.color + '18' : colors.surfaceAlt,
+                                borderColor: isE ? e.color : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text style={{ fontSize: 24 }}>{e.emoji}</Text>
+                            <Text style={[s.energyCardTitle, { color: isE ? e.color : colors.textPrimary }]}>{e.lbl}</Text>
+                            <Text style={[s.energyCardSub, { color: isE ? e.color : colors.textMuted }]}>{e.sub}</Text>
+                          </TouchableOpacity>
                         );
-                      }}
-                      style={[
-                        s.energyCard,
-                        {
-                          backgroundColor: isE ? e.color + '18' : colors.surfaceAlt,
-                          borderColor: isE ? e.color : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text style={{ fontSize: 24 }}>{e.emoji}</Text>
-                      <Text style={[s.energyCardTitle, { color: isE ? e.color : colors.textPrimary }]}>{e.lbl}</Text>
-                      <Text style={[s.energyCardSub, { color: isE ? e.color : colors.textMuted }]}>{e.sub}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          )}
+                      })}
+                    </View>
+                  </View>
 
-          {/* Workouts Home / Equipment Config */}
-          {mode === 'workouts' && (
-            <View style={{ marginBottom: 14 }}>
-              <View style={[s.homeWorkoutWrap, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginBottom: isHomeWorkout ? 12 : 0 }]}>
-                <View style={s.homeWorkoutIconWrap}>
-                  <Home size={20} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.homeWorkoutTitle, { color: colors.textPrimary }]}>
-                    {t('planner.homeWorkoutTitle', 'Entrenamiento en Casa')}
-                  </Text>
-                  <Text style={[s.homeWorkoutSub, { color: colors.textSecondary }]}>
-                    {t('planner.homeWorkoutSub', 'Adaptar ejercicios a calistenia y peso corporal')}
-                  </Text>
-                </View>
-                <Switch
-                  value={isHomeWorkout}
-                  onValueChange={setIsHomeWorkout}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor="#fff"
-                />
-              </View>
+                  {/* Workouts Home / Equipment Config */}
+                  <View style={{ marginBottom: 4 }}>
+                    <View style={[s.homeWorkoutWrap, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginBottom: 12 }]}>
+                      <View style={s.homeWorkoutIconWrap}>
+                        <Home size={20} color={colors.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[s.homeWorkoutTitle, { color: colors.textPrimary }]}>
+                          {t('planner.homeWorkoutTitle', 'Entrenamiento en Casa')}
+                        </Text>
+                        <Text style={[s.homeWorkoutSub, { color: colors.textSecondary }]}>
+                          {t('planner.homeWorkoutSub', 'Adaptar ejercicios a calistenia y peso corporal')}
+                        </Text>
+                      </View>
+                      <Switch
+                        value={isHomeWorkout}
+                        onValueChange={setIsHomeWorkout}
+                        trackColor={{ false: colors.border, true: colors.primary }}
+                        thumbColor="#fff"
+                      />
+                    </View>
 
-                <View style={[s.equipmentWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Text style={[s.equipmentTitle, { color: colors.textPrimary }]}>
-                    {isHomeWorkout ? t('planner.equipmentTitle', 'Implementos y Objetos Caseros') : t('planner.gymEquipmentTitle', 'Equipamiento y Máquinas Disponibles (Opcional)')}
-                  </Text>
-                  <Text style={[s.equipmentSub, { color: colors.textSecondary }]}>
-                    {isHomeWorkout
-                      ? t('planner.equipmentSub', 'Selecciona el equipo o elementos caseros que tienes a mano')
-                      : t('planner.gymEquipmentSub', 'Selecciona máquinas específicas o implementos para personalizar tu rutina')}
-                  </Text>
+                    <View style={[s.equipmentWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                      <Text style={[s.equipmentTitle, { color: colors.textPrimary }]}>
+                        {isHomeWorkout ? t('planner.equipmentTitle', 'Implementos y Objetos Caseros') : t('planner.gymEquipmentTitle', 'Equipamiento y Máquinas Disponibles (Opcional)')}
+                      </Text>
+                      <Text style={[s.equipmentSub, { color: colors.textSecondary }]}>
+                        {isHomeWorkout
+                          ? t('planner.equipmentSub', 'Selecciona el equipo o elementos caseros que tienes a mano')
+                          : t('planner.gymEquipmentSub', 'Selecciona máquinas específicas o implementos para personalizar tu rutina')}
+                      </Text>
 
-                  <View style={{ marginTop: 8 }}>
+                      <View style={{ marginTop: 8 }}>
                     {[
                       {
                         id: 'basics',
@@ -1437,6 +1471,9 @@ export default function PlannerScreen() {
                     />
                   </View>
                 </View>
+                  </View>
+                </>
+              )}
             </View>
           )}
 

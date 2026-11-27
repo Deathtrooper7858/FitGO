@@ -53,13 +53,13 @@ const s = StyleSheet.create({
   searchBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 50, borderRadius: Radius.full, marginBottom: 16 },
   searchInput: { flex: 1, marginLeft: 8, fontSize: 15, fontWeight: '500' },
   
-  userRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12 },
-  userInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  userRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10 },
+  userInfo: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, marginRight: 10 },
   avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarSmall: { width: 36, height: 36, borderRadius: 18 },
+  avatarSmall: { width: 38, height: 38, borderRadius: 19 },
   avatarPlaceholder: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarInitials: { color: '#fff', fontWeight: 'bold', fontSize: 18 },
-  userName: { fontSize: 15, fontWeight: '700', color: '#F8FAFC' },
+  userName: { fontSize: 15, fontWeight: '700', color: '#F8FAFC', flexShrink: 1 },
   
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: Radius.full },
   actionBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
@@ -73,8 +73,8 @@ const s = StyleSheet.create({
   // Feed Styles
   postInputRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   postInput: { flex: 1, fontSize: 15, minHeight: 40, paddingTop: 8 },
-  postActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.05)', paddingTop: 12 },
-  postTool: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: Radius.full, backgroundColor: 'rgba(0,0,0,0.03)' },
+  postActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)', paddingTop: 12 },
+  postTool: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   
   imagePreview: { width: '100%', height: 200, borderRadius: Radius.lg },
@@ -1913,27 +1913,31 @@ export default function FitGOSocial({
               </GlassCard>
             ) : (
               acceptedFriends.map(friend => (
-                <GlassCard key={friend.id} style={{ marginBottom: 10, padding: 12 }}>
+                <GlassCard key={friend.id} style={{ marginBottom: 10, padding: 14 }}>
                   <View style={s.userRow}>
-                    <TouchableOpacity style={s.userInfo} onPress={() => setInspectingUser(friend.friend_profile)}>
+                    <TouchableOpacity style={s.userInfo} onPress={() => setInspectingUser(friend.friend_profile)} activeOpacity={0.75}>
                       {friend.friend_profile?.avatar_url ? (
-                        <Image cachePolicy="memory-disk" source={{ uri: friend.friend_profile.avatar_url }} style={s.avatarSmall} />
+                        <Image cachePolicy="memory-disk" source={{ uri: friend.friend_profile.avatar_url }} style={[s.avatarSmall, { borderWidth: 1.5, borderColor: colors.primary + '45' }]} />
                       ) : (
                         <View style={[s.avatarPlaceholder, { backgroundColor: colors.primary, width: 38, height: 38, borderRadius: 19 }]}>
                           <Text style={[s.avatarInitials, { fontSize: 16 }]}>{friend.friend_profile?.name?.[0]}</Text>
                         </View>
                       )}
-                      <View style={{ flex: 1 }}>
-                        <Text style={[s.userName, { color: colors.textPrimary }, getNameStyle(friend.friend_profile?.name_color, friend.friend_profile?.id, profile?.id, profile?.nameColor, premiumColor)]}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text
+                          style={[s.userName, { color: colors.textPrimary }, getNameStyle(friend.friend_profile?.name_color, friend.friend_profile?.id, profile?.id, profile?.nameColor, premiumColor)]}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
                           {friend.friend_profile?.name}
                         </Text>
-                        <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 1 }}>
-                          {friend.friend_profile?.email ? friend.friend_profile.email.split('@')[0] : 'FitGO Member'}
+                        <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }} numberOfLines={1} ellipsizeMode="tail">
+                          @{friend.friend_profile?.email ? friend.friend_profile.email.split('@')[0] : 'fitgo_member'}
                         </Text>
                       </View>
                     </TouchableOpacity>
 
-                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexShrink: 0 }}>
                       <TouchableOpacity 
                         style={s.iconBtn}
                         onPress={() => {

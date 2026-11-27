@@ -17,7 +17,9 @@ import { useAICreditsStore } from '../store/aiCreditsStore';
 import { usePlannerStore } from '../store/plannerStore';
 import { useNetworkStore } from '../store/networkStore';
 import { useSyncStore } from '../store/syncStore';
-import { setupNotificationListeners, registerForPushNotificationsAsync } from '../services/notifications';
+import { setupNotificationListeners, registerForPushNotificationsAsync, initRetentionAndEngagementNotifications } from '../services/notifications';
+import { initAutoStepTracking } from '../services/healthSync';
+import { useNutritionStore } from '../store/nutritionStore';
 
 import i18n from '../i18n';
 import { useTheme } from '../hooks/useTheme';
@@ -176,12 +178,28 @@ function RootLayout() {
     });
 
     // Register push notifications and sync token
-    registerForPushNotificationsAsync().catch(() => {});
+    registerForPushNotificationsAsync()
+      .then((token) => {
+        if (token) {
+          initRetentionAndEngagementNotifications().catch(() => {});
+        }
+      })
+      .catch(() => {});
+
+    // Start automatic step counting (runs on Android TYPE_STEP_COUNTER & iOS CMPedometer)
+    const unsubscribeSteps = initAutoStepTracking((totalSteps, todayStr) => {
+      const store = useNutritionStore.getState();
+      const current = store.dailySteps[todayStr] || 0;
+      if (totalSteps > current) {
+        store.setSteps(totalSteps, todayStr);
+      }
+    });
 
     return () => {
       unsubscribeNetwork?.();
       unsubscribeSync();
       unsubscribeNotif?.();
+      unsubscribeSteps?.();
     };
   }, []);
 
